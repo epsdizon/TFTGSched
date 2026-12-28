@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>TFTG Roster</title>
+<meta name="claude:search" content="Monthly shift roster for five stores. Tap who is off and it builds everyone's Opening, Closing, Mid and Straight shifts, with holiday turns, absences and shift swaps, by month, week or day. Makes a picture of the schedule to send to staff.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap">
 <style>
@@ -20,7 +21,7 @@
   --f-display:var(--f); --f-body:var(--f); --f-mono:var(--f);
   color-scheme:light;
 }
-@media (prefers-color-scheme:dark){:root{
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
   --bg:#10141f; --panel:#181e2d; --ink:#e6eaf4; --muted:#9aa3bd; --line:#2b3348; --soft:#20283a;
   --accent:#7d97ff; --accent-ink:#0b1022; --mark:#f5b443;
   --o:#5a4312; --o-ink:#ffe2a1; --m:#14425f; --m-ink:#cbe9ff; --c:#37296e; --c-ink:#ded7ff;
@@ -28,6 +29,14 @@
   --x:#2a3245; --x-ink:#c3cadb; --h:#55222d; --h-ink:#ffc9d3; --mv:#16473d; --mv-ink:#bff3e3;
   --a:#e5545b; --a-ink:#1a0506; --hol:#2e2a1a; --sun:#1d2234; --note-ink:#f5b443;
   --bad:#ff6b72; --bad-ink:#1a0506; color-scheme:dark}}
+:root[data-theme=dark]{
+  --bg:#10141f; --panel:#181e2d; --ink:#e6eaf4; --muted:#9aa3bd; --line:#2b3348; --soft:#20283a;
+  --accent:#7d97ff; --accent-ink:#0b1022; --mark:#f5b443;
+  --o:#5a4312; --o-ink:#ffe2a1; --m:#14425f; --m-ink:#cbe9ff; --c:#37296e; --c-ink:#ded7ff;
+  --s:linear-gradient(90deg,#5a4312 0%,#5a2f3a 50%,#37296e 100%); --s-ink:#fff4e0;
+  --x:#2a3245; --x-ink:#c3cadb; --h:#55222d; --h-ink:#ffc9d3; --mv:#16473d; --mv-ink:#bff3e3;
+  --a:#e5545b; --a-ink:#1a0506; --hol:#2e2a1a; --sun:#1d2234; --note-ink:#f5b443;
+  --bad:#ff6b72; --bad-ink:#1a0506; color-scheme:dark}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font-family:var(--f);font-size:16px;line-height:1.45;padding-bottom:env(safe-area-inset-bottom,0px);font-variant-numeric:tabular-nums}
@@ -98,8 +107,16 @@ button.pick{border:1.5px solid currentColor;background:transparent;color:inherit
 .brush[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 2px var(--panel) inset}
 .brush.erase{background:var(--bg);color:var(--ink);border-color:var(--line)}
 .brush.erase[aria-pressed="true"]{border-color:var(--ink)}
-details.more summary{cursor:pointer;font-weight:700;color:var(--accent);padding:4px 0}
-details.more[open] summary{margin-bottom:8px}
+.morebtn{border:0;background:transparent;color:var(--accent);font-weight:700;font-size:.95rem;min-height:46px;padding:8px 12px;cursor:pointer;border-radius:12px}
+.nudge{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;background:var(--hol);border-radius:14px;padding:12px 14px}.nudge span{flex:1 1 220px}
+.lockline{margin:0;color:var(--muted);font-size:.92rem}.lockline b{color:var(--ink)}
+details.keys summary{cursor:pointer;font-weight:700;color:var(--accent);padding:6px 0}
+.send{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:grid;gap:10px}.send h3{margin:0;font-size:1.1rem;font-weight:800}
+.store h3 .pbtn{margin-left:auto;min-height:36px;padding:5px 12px;font-size:.85rem;align-self:center}.store h3 .warn~.pbtn{margin-left:0}
+dialog.pic{border:0;border-radius:16px;padding:14px;background:var(--panel);color:var(--ink);width:min(94vw,1100px);max-height:92dvh}
+dialog.pic::backdrop{background:rgba(10,14,28,.6)}
+.picbox{margin-top:12px;overflow:auto;max-height:calc(92dvh - 130px);border:1px solid var(--line);border-radius:10px;background:#fff}.picbox img{display:block;width:100%;height:auto}
+textarea.t{width:100%;resize:vertical}
 /* store boards */
 .store{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
 .store h3{font-weight:800;font-size:1.15rem;letter-spacing:-.01em;margin:0;padding:14px 16px 10px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
@@ -115,7 +132,9 @@ table.grid{border-collapse:separate;border-spacing:0;min-width:100%}
 .grid thead tr:first-child th{font-size:.7rem;padding-top:4px;height:30px}
 .grid thead tr:last-child th{color:var(--ink);font-weight:800;font-size:.9rem;border-bottom:1px solid var(--line)}
 .grid .name{position:sticky;left:0;z-index:1;background:var(--panel);text-align:left;padding:0 12px;min-width:120px;max-width:170px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;font-size:.9rem;border-right:1px solid var(--line)}
-.grid .name em{font-style:normal;font-weight:500;color:var(--muted);font-size:.74rem}
+.grid .name em{display:block;font-style:normal;font-weight:500;color:var(--muted);font-size:.68rem;line-height:1}
+.grid thead tr:last-child th.now{color:var(--accent-ink);background:var(--accent);border-radius:8px 8px 0 0}
+.grid td.now{box-shadow:inset 2px 0 0 var(--accent),inset -2px 0 0 var(--accent)}
 .grid tr.storehead td{background:var(--soft);font-weight:800;font-size:.85rem;text-align:left;padding:7px 12px;height:auto}
 .grid tr.storehead td.name{background:var(--soft)}
 .grid .hol{background:var(--hol)} .grid .sun{background:var(--sun)}
@@ -175,7 +194,7 @@ details.sec>summary small{font-weight:500;font-size:.85rem;color:var(--muted);di
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:end;padding:10px 0;border-bottom:1px solid var(--soft)}
 .row:last-child{border-bottom:0}
 .f{display:grid;gap:4px;font-size:.78rem;color:var(--muted);font-weight:700}
-input.t,select.t{font:500 1rem var(--f);color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:9px;padding:8px 10px;min-width:0;min-height:44px}
+input.t,select.t,textarea.t{font:500 1rem var(--f);color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:9px;padding:8px 10px;min-width:0;min-height:44px}
 input.t.num{width:7ch}
 input.t.code{width:7ch;text-transform:uppercase}
 .days{display:flex;gap:4px;flex-wrap:wrap}
@@ -195,7 +214,12 @@ button[data-train][aria-pressed="true"]{background:var(--o);color:var(--o-ink);b
 .empty b{display:block;font-size:1.3rem;color:var(--ink);margin-bottom:6px}
 ol.steps{margin:0;padding-left:1.3em;display:grid;gap:8px;max-width:75ch}
 code{font-size:.85em;background:var(--soft);padding:1px 5px;border-radius:4px}
-@media (max-width:560px){.month{margin-left:0;width:100%;justify-content:space-between}.status{min-width:0}.brushes{position:static}.tlgrid{grid-template-columns:1fr}.drow{grid-template-columns:1fr auto}.dres{grid-column:1/-1;margin-top:-4px}}
+@media (max-width:560px){.brand{display:none}.bar{padding-block:8px}.month h2{font-size:1.2rem;min-width:0;white-space:nowrap}
+  .status{font-size:.72rem;max-width:11ch;line-height:1.2}nav{padding-bottom:8px}nav button{padding:8px 4px;min-height:44px;border-radius:10px;font-size:.95rem}nav button span{display:none}
+  main{padding-top:12px;gap:12px}.seg{display:flex}.seg button{flex:1}.brushes{padding:10px;gap:8px}
+  .main6{display:grid;grid-template-columns:repeat(3,1fr)}.main6>*{justify-content:center;padding:6px 4px;font-size:.9rem;min-height:44px}
+  .grid .name{min-width:104px;max-width:104px;padding:0 8px;font-size:.84rem}.store h3{padding:12px 12px 8px;align-items:center}.store h3 .rule,.store h3 .warn{order:3;flex-basis:100%;margin-left:0}
+  .month{margin-left:0;width:100%;justify-content:space-between}.status{min-width:0}.brushes{position:static}.tlgrid{grid-template-columns:1fr}.drow{grid-template-columns:1fr auto}.dres{grid-column:1/-1;margin-top:-4px}}
 @media (prefers-reduced-motion:no-preference){.seg button,.strip button,nav button{transition:background-color .15s,color .15s}}
 </style>
 </head>
@@ -229,21 +253,28 @@ const DOW=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
 const LETTERS="SOCM";
 const WORD={S:"Straight",O:"Opening",C:"Closing",M:"Mid shift",X:"Day off",H:"Holiday off",VL:"Vacation leave",SL:"Sick leave",AB:"Absent"};
-const DEFAULT_CFG={"stores":[{"id":"asc","name":"ASCOMO","code":"A","holCrew":2,"maxOnDuty":2,"overflowTo":"flo","minOnDuty":1,"backupFrom":"res","maxOpen":1,"closers":1,"closeOnly":{"days":["Sun"],"min":1,"max":2}},{"id":"flo","name":"FLORIDA","code":"F","holCrew":3,"maxOnDuty":"","overflowTo":"","minOnDuty":"","backupFrom":"","maxOpen":2,"closers":2,"closeOnly":{"days":["Sun"],"min":2,"max":3}},{"id":"por","name":"PORAC","code":"P","holCrew":3,"maxOnDuty":"","overflowTo":"","minOnDuty":"","backupFrom":"","maxOpen":2,"closers":2},{"id":"res","name":"RESETTLE","code":"R","holCrew":2,"maxOnDuty":"","overflowTo":"","minOnDuty":1,"backupFrom":"","maxOpen":1,"closers":1},{"id":"cal","name":"CALOOCAN","code":"CAL","holCrew":2,"maxOnDuty":"","overflowTo":"","minOnDuty":"","backupFrom":"","maxOpen":1,"closers":1,"mid":{"start":"2026-11-02","weeks":[{"lala":2,"lee":1,"jr":1},{"lala":1,"lee":2,"jr":1},{"lala":1,"lee":1,"jr":2}]}}],"staff":[{"id":"jerald","name":"JERALD","home":"asc","week":{}},{"id":"arjay","name":"ARJAY","home":"asc","week":{}},{"id":"carmi","name":"CARMI","home":"flo","week":{}},{"id":"kate","name":"KATE","home":"flo","week":{}},{"id":"bryan","name":"BRYAN","home":"asc","week":{}},{"id":"sarah","name":"SARAH","home":"por","week":{}},{"id":"marnella","name":"MARNELLA","home":"por","week":{}},{"id":"jomel","name":"JOMEL","home":"por","week":{"Mon":"","Tue":"C","Wed":"O","Thu":"C","Fri":"C","Sat":"O","Sun":"X"}},{"id":"jenny","name":"JENNY","home":"por","week":{},"trainee":true},{"id":"jun","name":"JUN","home":"res","week":{}},{"id":"jonas","name":"JONAS","home":"res","week":{}},{"id":"lala","name":"LALA","home":"cal","week":{}},{"id":"lee","name":"LEE","home":"cal","week":{}},{"id":"jr","name":"JR","home":"cal","week":{}}],"holidays":[{"date":"2026-01-01","name":"New Year's Day","type":"regular"},{"date":"2026-02-17","name":"Chinese New Year","type":"special"},{"date":"2026-03-20","name":"Eid'l Fitr","type":"regular"},{"date":"2026-04-02","name":"Maundy Thursday","type":"regular"},{"date":"2026-04-03","name":"Good Friday","type":"regular"},{"date":"2026-04-04","name":"Black Saturday","type":"special"},{"date":"2026-04-09","name":"Araw ng Kagitingan","type":"regular"},{"date":"2026-05-01","name":"Labor Day","type":"regular"},{"date":"2026-06-12","name":"Independence Day","type":"regular"},{"date":"2026-08-21","name":"Ninoy Aquino Day","type":"special"},{"date":"2026-08-31","name":"National Heroes Day","type":"regular"},{"date":"2026-11-01","name":"All Saints' Day","type":"special"},{"date":"2026-11-02","name":"All Souls' Day","type":"special"},{"date":"2026-11-30","name":"Bonifacio Day","type":"regular"},{"date":"2026-12-08","name":"Immaculate Conception","type":"special"},{"date":"2026-12-24","name":"Christmas Eve","type":"special"},{"date":"2026-12-25","name":"Christmas Day","type":"regular"},{"date":"2026-12-30","name":"Rizal Day","type":"regular"},{"date":"2026-12-31","name":"Last Day of the Year","type":"special"}],"settings":{"sMin":1,"sMax":2,"sMonth":6}};
+const DEFAULT_CFG={"stores":[{"id":"asc","name":"ASCOMO","code":"A","holCrew":2,"maxOnDuty":2,"overflowTo":"flo","minOnDuty":1,"backupFrom":"res","maxOpen":1,"closers":1,"closeOnly":{"days":["Sun"],"min":1,"max":2}},{"id":"flo","name":"FLORIDA","code":"F","holCrew":3,"maxOnDuty":"","overflowTo":"","minOnDuty":"","backupFrom":"","maxOpen":2,"closers":2,"closeOnly":{"days":["Sun"],"min":2,"max":3}},{"id":"por","name":"PORAC","code":"P","holCrew":3,"maxOnDuty":"","overflowTo":"","minOnDuty":"","backupFrom":"","maxOpen":2,"closers":2},{"id":"res","name":"RESETTLE","code":"R","holCrew":2,"maxOnDuty":"","overflowTo":"","minOnDuty":1,"backupFrom":"","maxOpen":1,"closers":1},{"id":"cal","name":"CALOOCAN","code":"CAL","holCrew":2,"maxOnDuty":"","overflowTo":"","minOnDuty":"","backupFrom":"","maxOpen":1,"closers":1,"mid":{"start":"2026-11-02","weeks":[{"lala":2,"lee":1,"jr":1},{"lala":1,"lee":2,"jr":1},{"lala":1,"lee":1,"jr":2}]}}],"staff":[{"id":"jerald","name":"JERALD","home":"asc","week":{}},{"id":"arjay","name":"ARJAY","home":"asc","week":{}},{"id":"carmi","name":"CARMI","home":"flo","week":{}},{"id":"kate","name":"KATE","home":"flo","week":{}},{"id":"bryan","name":"BRYAN","home":"asc","week":{}},{"id":"sarah","name":"SARAH","home":"por","week":{}},{"id":"marnella","name":"MARNELLA","home":"por","week":{}},{"id":"jomel","name":"JOMEL","home":"por","week":{"Mon":"","Tue":"C","Wed":"O","Thu":"C","Fri":"C","Sat":"O","Sun":"X"}},{"id":"jenny","name":"JENNY","home":"por","week":{},"trainee":true},{"id":"jun","name":"JUN","home":"res","week":{}},{"id":"jonas","name":"JONAS","home":"res","week":{}},{"id":"lala","name":"LALA","home":"cal","week":{}},{"id":"lee","name":"LEE","home":"cal","week":{}},{"id":"jr","name":"JR","home":"cal","week":{}}],"holidays":[{"date":"2026-01-01","name":"New Year's Day","type":"regular"},{"date":"2026-02-17","name":"Chinese New Year","type":"special"},{"date":"2026-03-20","name":"Eid'l Fitr","type":"regular"},{"date":"2026-04-02","name":"Maundy Thursday","type":"regular"},{"date":"2026-04-03","name":"Good Friday","type":"regular"},{"date":"2026-04-04","name":"Black Saturday","type":"special"},{"date":"2026-04-09","name":"Araw ng Kagitingan","type":"regular"},{"date":"2026-05-01","name":"Labor Day","type":"regular"},{"date":"2026-06-12","name":"Independence Day","type":"regular"},{"date":"2026-08-21","name":"Ninoy Aquino Day","type":"special"},{"date":"2026-08-31","name":"National Heroes Day","type":"regular"},{"date":"2026-11-01","name":"All Saints' Day","type":"special"},{"date":"2026-11-02","name":"All Souls' Day","type":"special"},{"date":"2026-11-30","name":"Bonifacio Day","type":"regular"},{"date":"2026-12-08","name":"Immaculate Conception","type":"special"},{"date":"2026-12-24","name":"Christmas Eve","type":"special"},{"date":"2026-12-25","name":"Christmas Day","type":"regular"},{"date":"2026-12-30","name":"Rizal Day","type":"regular"},{"date":"2026-12-31","name":"Last Day of the Year","type":"special"},{"date":"2027-01-01","name":"New Year's Day","type":"regular"},{"date":"2027-02-06","name":"Chinese New Year","type":"special"},{"date":"2027-03-25","name":"Maundy Thursday","type":"regular"},{"date":"2027-03-26","name":"Good Friday","type":"regular"},{"date":"2027-03-27","name":"Black Saturday","type":"special"},{"date":"2027-04-09","name":"Araw ng Kagitingan","type":"regular"},{"date":"2027-05-01","name":"Labor Day","type":"regular"},{"date":"2027-06-12","name":"Independence Day","type":"regular"},{"date":"2027-08-21","name":"Ninoy Aquino Day","type":"special"},{"date":"2027-08-30","name":"National Heroes Day","type":"regular"},{"date":"2027-11-01","name":"All Saints' Day","type":"special"},{"date":"2027-11-02","name":"All Souls' Day","type":"special"},{"date":"2027-11-30","name":"Bonifacio Day","type":"regular"},{"date":"2027-12-08","name":"Immaculate Conception","type":"special"},{"date":"2027-12-24","name":"Christmas Eve","type":"special"},{"date":"2027-12-25","name":"Christmas Day","type":"regular"},{"date":"2027-12-30","name":"Rizal Day","type":"regular"},{"date":"2027-12-31","name":"Last Day of the Year","type":"special"}],"settings":{"sMin":1,"sMax":2,"sMonth":6}};
 const LSC="tftg-roster-config", LSM="tftg-roster-month:";
-const lsGet=k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}};
-const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+// this device's storage; if the browser blocks it, values are kept in memory while the page is open
+const MEM={};
+const lsGet=k=>{try{const v=localStorage.getItem(k);if(v!=null)return JSON.parse(v)}catch(e){}return k in MEM?JSON.parse(MEM[k]):null};
+const lsSet=(k,v)=>{const t=JSON.stringify(v);try{localStorage.setItem(k,t);delete MEM[k]}catch(e){MEM[k]=t}};
+const lsKeys=()=>{const out=new Set(Object.keys(MEM));try{for(let n=0;n<localStorage.length;n++)out.add(localStorage.key(n))}catch(e){}return [...out]};
+const IN_CLAUDE=!!(window.claude&&typeof window.claude.use==="function");
 const LS="tftg-roster-settings";
 const SHEET_URL=""; // the TFTG Roster Data sheet's Web app link; every browser uses it automatically
 let conn={url:"",pin:""};
 try{conn=Object.assign(conn,JSON.parse(localStorage.getItem(LS)||"{}"))}catch(e){}
 if(!conn.url&&!conn.off&&SHEET_URL)conn.url=SHEET_URL;
-let cfg=null, entries={}, cur, tab="dayoffs", brush="X", openSec="", view="month", fd=0, swapMode=false, swapPick=null;
+if(IN_CLAUDE)conn={url:"claude",pin:""};
+let cfg=null, entries={}, cur, tab="dayoffs", brush="X", openSec="", view="month", fd=0, swapMode=false, swapPick=null, moreOpen=false, shownKey="";
 let cfgLoaded=false, loadErr="", pendingCfg=false, pendingMonth=null, cfgTimer=null, monthTimer=null, loadSeq=0;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const pad=n=>String(n).padStart(2,"0");
 const mkey=(y,m)=>`${y}-${pad(m)}`;
+const mName=k=>{const [y,m]=k.split("-").map(Number);return `${MONTHS[m-1]} ${y}`};
+const todayIso=()=>{const t=new Date();return `${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}`};
 const uid=()=>Math.random().toString(36).slice(2,9);
 const mod=(a,n)=>((a%n)+n)%n;
 const dnum=iso=>{const [y,m,d]=iso.split("-").map(Number);return Date.UTC(y,m-1,d)/864e5};
@@ -524,15 +555,24 @@ function toggleSwap(d,a,b,removeOnly){
   if(next.length)all[d]=next;else delete all[d];
   if(!Object.keys(all).length)delete entries[SWK];
 }
-function rerender(){const xs=[...document.querySelectorAll("#main .scroll")].map(e=>e.scrollLeft),y=window.scrollY;render();
-  document.querySelectorAll("#main .scroll").forEach((e,k)=>{if(xs[k])e.scrollLeft=xs[k]});window.scrollTo(0,y)}
+function rerender(){render()}
+const LKK="~lock"; // entries["~lock"] = {at:"2026-12-28", e:{the boxes as they were when the month was locked}}
+const onlyBoxes=e=>Object.fromEntries(Object.entries(e||{}).filter(([id])=>id[0]!=="~"));
+function lockedDays(){
+  const lk=entries[LKK], out=new Set(); if(!lk)return out;
+  const was=lk.e||{}, now=onlyBoxes(entries);
+  new Set([...Object.keys(was),...Object.keys(now)]).forEach(id=>{const a=was[id]||{},b=now[id]||{};
+    new Set([...Object.keys(a),...Object.keys(b)]).forEach(d=>{if((a[d]||"")!==(b[d]||""))out.add(+d)})});
+  return out;
+}
 function compute(){
-  const absDays=new Set();
-  Object.values(entries).forEach(e=>Object.entries(e).forEach(([d,v])=>{if(v==="AB")absDays.add(+d)}));
+  const absDays=lockedDays();
+  Object.values(onlyBoxes(entries)).forEach(e=>Object.entries(e).forEach(([d,v])=>{if(v==="AB")absDays.add(+d)}));
   const ctx=monthHistory();
   const A=calc(false,ctx); A.changes=[];
   if(!absDays.size)return applySwaps(A);
-  const B=calc(true,ctx), staff=cfg.staff, changes=[];
+  const now=entries; let B; try{if(entries[LKK])entries=entries[LKK].e||{};B=calc(true,ctx)}finally{entries=now}
+  const staff=cfg.staff, changes=[];
   const grid=B.grid.map((row,i)=>row.map((c,j)=>{
     if(!absDays.has(j+1))return c;
     const a=A.grid[i][j];
@@ -541,7 +581,7 @@ function compute(){
   [...absDays].sort((a,b)=>a-b).forEach(d=>{
     const j=d-1, gone=[], moved=[];
     staff.forEach((s,i)=>{const c=grid[i][j];if(!c)return;if(c.k==="A")gone.push(s.name);else if(c.chg)moved.push(`${s.name}: ${say(c.wasCell,s)} → ${say(c,s)}`)});
-    if(gone.length)changes.push({d,dow:A.days[j].dow,gone,moved});
+    if(gone.length||moved.length)changes.push({d,dow:A.days[j].dow,gone,moved});
   });
   const storeDay=Object.fromEntries(Object.keys(B.storeDay).map(k=>[k,B.storeDay[k].map((x,j)=>absDays.has(j+1)?A.storeDay[k][j]:x)]));
   const cnt=grid.map(row=>{const c={S:0,O:0,C:0,M:0,off:0,reg:0,spec:0};
@@ -550,7 +590,7 @@ function compute(){
 }
 
 // ======================= helpers =======================
-const cls=x=>x.hol?"hol":x.sun?"sun":"";
+const cls=x=>(x.hol?"hol":x.sun?"sun":"")+(x.iso===todayIso()?" now":"");
 function headRows(days,extra){
   return `<thead><tr><th class="name"></th>${days.map(x=>`<th class="${cls(x)}" title="${esc(x.hol?x.hol.name:"")}">${x.hol?(x.hol.type==="special"?"Spl":"Hol"):DOW[x.dow]}</th>`).join("")}${extra?extra(0):""}</tr>
   <tr><th class="name">${MONTHS[cur.m-1].slice(0,3).toUpperCase()} ${cur.y}</th>${days.map(x=>`<th class="${cls(x)}">${x.d}</th>`).join("")}${extra?extra(1):""}</tr></thead>`;
@@ -641,19 +681,23 @@ function renderDayoffs(){
     board=`<div class="store${month?"":" week"}"><div class="scroll fit"><table class="grid">${headRows(sub,month?extra:null)}<tbody>${body}</tbody></table></div></div>`;
   }
   const nextM=cur.m===12?MONTHS[0]:MONTHS[cur.m];
-  $("#main").innerHTML=`${viewBar(days,idx)}
+  const t0=new Date(), isNow=t0.getFullYear()===cur.y&&t0.getMonth()+1===cur.m, planNext=isNow&&t0.getDate()>days.length-7, lk=entries[LKK];
+  $("#main").innerHTML=`${viewBar(days,idx)}${planNext?`<section class="nudge"><span><b>Time to plan ${nextM}.</b> Staff give their day offs this week.</span><button class="btn primary" id="gonext">Go to ${nextM}</button></section>`:""}
+  ${lk?`<p class="lockline"><b>${MONTHS[cur.m-1]} is locked.</b> If you change a box, only that day is re-planned.</p>`:""}
   <div class="brushes" id="brushes">
-    <p class="hint" style="color:var(--ink)"><b>Pick a button, then tap the boxes.</b> Tap a box again to remove it.</p>
-    <div class="brow">${brushBtn("X","Day off","X")}${brushBtn("VL","Vacation leave","X")}${brushBtn("SL","Sick leave","X")}${brushBtn("AB","Absent today","A")}<button type="button" class="brush erase" data-b="" aria-pressed="${brush===""}">Eraser</button></div>
-    <details class="more"${/^[A-Z]{1,3}$/.test(brush)&&!["X","VL","SL","AB"].includes(brush)||brush.includes("-")||brush==="W"?" open":""}><summary>More buttons</summary>
+    <p class="hint" style="color:var(--ink)"><b>Pick a button, then tap the boxes.</b> Tap again to remove.</p>
+    <div class="brow main6">${brushBtn("X","Day off","X")}${brushBtn("VL","Vacation","X")}${brushBtn("SL","Sick","X")}${brushBtn("AB","Absent","A")}<button type="button" class="brush erase" data-b="" aria-pressed="${brush===""}">Eraser</button><button type="button" class="morebtn" id="morebtn" aria-expanded="${moreOpen}" aria-controls="morebox">${moreOpen?"Less":"More"}</button></div>
+    <div id="morebox"${moreOpen?"":" hidden"}>
       <div class="brow">${cfg.stores.map(s=>brushBtn(String(s.code).toUpperCase(),"Work at "+s.name,"V")).join("")}</div>
       <div class="brow" style="margin-top:8px">${["O","C","S","M"].map(L=>brushBtn(L,"Must be "+WORD[L],L)).join("")}${brushBtn("W","Ignore usual week","X")}</div>
-    </details>
+    </div>
   </div>
   ${board}
-  <p class="hint">Striped boxes are already off: grey stripes are usual days off (set in Setup › Staff), pink stripes are holiday days off. <b>Absent today</b> is for someone who suddenly can't come: only that day is re-planned, and boxes with a dark border show who was moved to cover. Staff send requests in the last week of the month, so press <b>›</b> at the top to go to ${nextM} first.</p>
+  <p class="hint">Striped boxes are already off: grey stripes are usual days off (set in Setup › Staff), pink stripes are holiday days off. <b>Absent</b> is for someone who suddenly can't come: only that day is re-planned, and boxes with a dark border show who was moved to cover.</p>
   <div class="tools"><span id="clearwrap"><button class="btn danger" id="clear">Clear all of ${MONTHS[cur.m-1]}</button></span></div>`;
   setHdr(); bindViewBar();
+  if(planNext)$("#gonext").onclick=()=>step(1);
+  $("#morebtn").onclick=()=>{moreOpen=!moreOpen;$("#morebox").hidden=!moreOpen;$("#morebtn").textContent=moreOpen?"Less":"More";$("#morebtn").setAttribute("aria-expanded",moreOpen);setHdr()};
   $("#brushes").addEventListener("click",e=>{const b=e.target.closest(".brush");if(!b)return;brush=b.dataset.b;document.querySelectorAll(".brush").forEach(x=>x.setAttribute("aria-pressed",x===b))});
   $("#main").addEventListener("click",e=>{
     const t=e.target.closest("button.dc"); if(!t)return;
@@ -686,7 +730,7 @@ function refreshDayoffs(){
   });
 }
 function setHdr(){const h=$("#hdr");if(h)document.documentElement.style.setProperty("--hdr",h.offsetHeight+8+"px");
-  const b=document.querySelector("#main .scroll.fit");if(b){b.style.maxHeight="";const room=window.innerHeight-(b.getBoundingClientRect().top+window.scrollY)-16;if(room>=360)b.style.maxHeight=room+"px"}}
+  const b=document.querySelector("#main .scroll.fit");if(b){b.style.maxHeight="";const room=window.innerHeight-(b.getBoundingClientRect().top+window.scrollY)-16;if(room>=300)b.style.maxHeight=room+"px"}}
 
 // ======================= 2. Schedule =======================
 function dayBoard(R,j){
@@ -700,11 +744,12 @@ function dayBoard(R,j){
         return swapMode?`<button type="button" class="pick${swapPick&&swapPick.i===x[0]&&swapPick.d===j+1?" on":""}" data-swi="${x[0]}" data-swd="${j+1}">${t}</button>`:t}).join(swapMode?" ":", ")}</b></div></div>`}).join("");
     const away=staff.map((s,i)=>i).filter(i=>staff[i].home===st.id&&grid[i][j].store!==st.id).map(i=>{const c=grid[i][j];
       return `<b>${esc(staff[i].name)}</b> ${c.store?"at "+esc(sById[c.store]?.name||""):offWord(c).toLowerCase()}`});
-    return `<section class="store"><h3>${esc(st.name)} <span class="rule">${who.length} working</span></h3>
+    return `<section class="store"><h3>${esc(st.name)} <span class="rule">${who.length} working</span><button class="btn pbtn" data-pic="${esc(st.id)}">Picture</button></h3>
       ${sd.chk?`<p class="warnline">Needs help: ${esc(sd.chk)}</p>`:""}${sd.note?`<p class="warnline note">Only 1 closer: nobody here can take a Straight today (they reached the limit${days[j].hol?", or had Straight on the last holiday":""}).</p>`:""}
       <div class="timeline">${who.length?`<div class="axis"><span>Open</span><span>Midday</span><span>Close</span></div>${lanes}`:`<p class="hint">Nobody works here today.</p>`}
       ${away.length?`<p class="offline">Not here: ${away.join(", ")}</p>`:""}${who.some(x=>grid[x[0]][j].chg)?`<p class="offline">✱ moved to cover an absent person</p>`:""}${who.some(x=>grid[x[0]][j].sw)?`<p class="offline">⇄ swapped shifts</p>`:""}</div></section>`}).join("")}</div>`;
 }
+const lockDate=iso=>{const [y,m,d]=iso.split("-").map(Number);return `${MONTHS[m-1].slice(0,3)} ${d}`};
 function renderSchedule(){
   const R=compute(), {days,grid,storeDay,sById}=R, staff=cfg.staff, idx=shown(days), sub=idx.map(j=>days[j]), inView=new Set(idx);
   const t=new Date(), isNow=t.getFullYear()===cur.y&&t.getMonth()+1===cur.m;
@@ -731,29 +776,41 @@ function renderSchedule(){
           if(!isHome&&c.store!==st.id)return `<td class="${cls(days[j])}"></td>`;
           const tag=swapMode&&c.store?"button":"span", on=swapPick&&swapPick.i===i&&swapPick.d===j+1;
           return `<td class="${cls(days[j])}"><${tag}${tag==="button"?` type="button" data-swi="${i}" data-swd="${j+1}"`:""} class="cell k-${isHome&&c.store&&c.store!==st.id?"V":c.k}${c.chg?" chg":""}${c.sw?" swp":""}${on?" on":""}" title="${esc((WORD[c.k]||c.disp)+(c.chg?" (changed, was "+(WORD[c.wasCell.k]||c.was)+")":"")+(c.sw?" (swapped with "+c.sw+", was "+(WORD[c.swWas]||c.swWas)+")":""))}">${esc(isHome?c.disp:c.k)}</${tag}></td>`}).join("")}</tr>`}).join("");
-      return `<section class="store${view==="week"?" week":""}"><h3>${esc(st.name)} <span class="rule">${ruleText(st)}</span>${nW?`<span class="warn">${nW} day${nW>1?"s":""} need help</span>`:""}${nN?`<span class="warn note">${nN} day${nN>1?"s":""} with 1 closer</span>`:""}</h3>
+      return `<section class="store${view==="week"?" week":""}"><h3>${esc(st.name)} <span class="rule">${ruleText(st)}</span>${nW?`<span class="warn">${nW} day${nW>1?"s":""} need help</span>`:""}${nN?`<span class="warn note">${nN} day${nN>1?"s":""} with 1 closer</span>`:""}${rows.length?`<button class="btn pbtn" data-pic="${esc(st.id)}">Picture</button>`:""}</h3>
         ${rows.length?`<div class="scroll"><table class="grid">${headRows(sub)}<tbody>${body}
-        <tr class="sub"><td class="name">People working</td>${idx.map(j=>`<td class="${cls(days[j])}">${sd[j].n}</td>`).join("")}</tr>
-        <tr class="sub chk"><td class="name">Problems</td>${idx.map(j=>`<td class="${cls(days[j])}">${sd[j].chk?`<span class="flag">${esc(sd[j].chk)}</span>`:sd[j].note?`<span class="flag note">${esc(sd[j].note)}</span>`:""}</td>`).join("")}</tr>
+        <tr class="sub"><td class="name">Working</td>${idx.map(j=>`<td class="${cls(days[j])}">${sd[j].n}</td>`).join("")}</tr>
+        ${nW+nN?`<tr class="sub chk"><td class="name">Problems</td>${idx.map(j=>`<td class="${cls(days[j])}">${sd[j].chk?`<span class="flag">${esc(sd[j].chk)}</span>`:sd[j].note?`<span class="flag note">${esc(sd[j].note)}</span>`:""}</td>`).join("")}</tr>`:""}
         </tbody></table></div>`:`<p class="hint" style="padding:0 16px 16px">No staff here yet. Add them in Setup.</p>`}</section>`;
     }).join("");
   }
   const ch=R.changes.filter(c=>inView.has(c.d-1));
-  const chHtml=ch.length?`<section class="changes"><h3>Changes because someone is absent</h3><ul>${ch.map(c=>`<li><b>${DOW[c.dow]} ${MONTHS[cur.m-1].slice(0,3)} ${c.d}:</b> ${esc(c.gone.join(", "))} absent. ${c.moved.length?"Tell them: "+esc(c.moved.join("; ")):"Nobody else needs to change."}</li>`).join("")}</ul></section>`:"";
+  const chHtml=ch.length?`<section class="changes"><h3>${entries[LKK]?"Changes since you locked it":"Changes because someone is absent"}</h3><ul>${ch.map(c=>`<li><b>${DOW[c.dow]} ${MONTHS[cur.m-1].slice(0,3)} ${c.d}:</b> ${c.gone.length?esc(c.gone.join(", "))+" absent. ":""}${c.moved.length?"Tell them: "+esc(c.moved.join("; ")):"Nobody else needs to change."}</li>`).join("")}</ul></section>`:"";
   const span=view==="day"?"today":view==="week"?"this week":"this month";
-  const swHtml=`<div class="tools swapbar">${swapMode?`<p class="say"><b>Swap shifts:</b> tap the first person, then the person they swap with. Both must work at the same store that day.</p><button class="btn primary" id="swapdone">Done</button>`:`<button class="btn" id="swapon">Swap two people's shifts</button>`}<span class="hint" id="swapmsg" role="status"></span></div>`;
+  const swHtml=`<div class="tools swapbar">${swapMode?`<p class="say"><b>Swap shifts:</b> tap the first person, then the person they swap with. Both must work at the same store that day.</p><button class="btn primary" id="swapdone">Done</button>`:`<button class="btn" id="swapon">Swap shifts</button><button class="btn" id="lockbtn">${entries[LKK]?"Unlock":"Lock"} ${MONTHS[cur.m-1]}</button>`}<span class="hint" id="swapmsg" role="status"></span></div>
+  ${entries[LKK]?`<p class="lockline"><b>${MONTHS[cur.m-1]} is locked</b>${entries[LKK].at?` since ${lockDate(entries[LKK].at)}`:""}. If you change a day off, only that day is re-planned.</p>`:""}`;
   const sws=R.swaps.filter(s=>inView.has(s.d-1));
   const swList=sws.length?`<section class="changes swaps"><h3>Swapped shifts</h3><ul>${sws.map(s=>`<li><b>${DOW[days[s.d-1].dow]} ${MONTHS[cur.m-1].slice(0,3)} ${s.d}:</b> ${s.ok?`${esc(staff[s.a].name)} ${esc(WORD[s.ka])} → ${esc(WORD[s.kb])}; ${esc(staff[s.b].name)} ${esc(WORD[s.kb])} → ${esc(WORD[s.ka])}.${s.warn?` <span class="note">${esc(s.warn)}</span>`:""}`:`${esc(staff[s.a].name)} and ${esc(staff[s.b].name)}: not used because ${esc(s.why)}.`}<button class="btn linkish" data-unswap="${s.d}|${esc(staff[s.a].id)}|${esc(staff[s.b].id)}">Undo</button></li>`).join("")}</ul></section>`:"";
   $("#main").innerHTML=`${viewBar(days,idx)}${swHtml}${todayHtml}${chHtml}${swList}
   <p class="say">${warn?`<b>${warn} problem${warn>1?"s":""}</b> ${span}, shown in red below. Fix ${warn>1?"them":"it"} on the Day offs page by moving someone's day off.`:notes?`<b>No problems ${span}.</b>`:`<b>All good ${span}.</b> Every store has its openers and closers.`}${notes?` <span class="note">${notes} day${notes>1?"s have":" has"} only 1 closer because nobody there could take another Straight (most ${num((cfg.settings||{}).sMax,2)} a week, ${sLimM()} a month, never on two holidays in a row).</span>`:""}</p>
-  ${view==="day"?"":`<div class="legend"><span><i class="chip k-O">O</i>Opening</span><span><i class="chip k-M">M</i>Mid shift</span><span><i class="chip k-C">C</i>Closing</span><span><i class="chip k-S">S</i>Straight, open to close</span><span><i class="chip k-X">X</i>Day off</span><span><i class="chip k-H">H</i>Holiday off</span><span><i class="chip k-A">AB</i>Absent</span><span><i class="chip k-C chg">C</i>Changed to cover</span><span><i class="chip k-O swp">O</i>Swapped</span><span><i class="chip k-V">C-F</i>At another store (F = Florida)</span></div>`}
+  ${view==="day"?"":`<details class="keys"${(lsGet("tftg-keys")??window.innerWidth>560)?" open":""}><summary>What the letters mean</summary><div class="legend"><span><i class="chip k-O">O</i>Opening</span><span><i class="chip k-M">M</i>Mid shift</span><span><i class="chip k-C">C</i>Closing</span><span><i class="chip k-S">S</i>Straight, open to close</span><span><i class="chip k-X">X</i>Day off</span><span><i class="chip k-H">H</i>Holiday off</span><span><i class="chip k-A">AB</i>Absent</span><span><i class="chip k-C chg">C</i>Changed to cover</span><span><i class="chip k-O swp">O</i>Swapped</span><span><i class="chip k-V">C-F</i>At another store (F = Florida)</span></div></details>`}
   ${blocks}
-  <div class="tools"><button class="btn primary" id="copy">Copy ${MONTHS[cur.m-1]} schedule</button><span class="hint" id="copymsg">Paste it into Excel, Google Sheets or Messenger.</span></div>`;
+  <section class="send"><h3>Send it to your staff</h3><div class="tools"><button class="btn primary" data-pic="*">Picture of all stores</button><button class="btn" id="copy">Copy as a table</button></div><p class="hint" id="copymsg">Pictures show what's on screen: ${view==="month"?"the whole month":view==="week"?"this week":"this day"}. Every store also has its own Picture button. The table can be pasted into Excel or Google Sheets.</p></section>`;
   bindViewBar();
   const smsg=t=>{const el=$("#swapmsg");if(el)el.textContent=t};
+  {const kd=document.querySelector("details.keys");if(kd)kd.addEventListener("toggle",()=>lsSet("tftg-keys",kd.open))}
+  // the store tables scroll sideways together
+  {const bx=[...document.querySelectorAll("#main .store .scroll")];bx.forEach(b=>b.addEventListener("scroll",()=>{const x=b.scrollLeft;bx.forEach(o=>{if(o!==b&&Math.abs(o.scrollLeft-x)>1&&o.scrollWidth-o.clientWidth>=x-1)o.scrollLeft=x})},{passive:true}))}
   $("#main").addEventListener("click",e=>{
     const u=e.target.closest("[data-unswap]");
     if(u){const [d,a,b]=u.dataset.unswap.split("|");toggleSwap(+d,a,b,true);saveMonth();rerender();smsg("Swap undone.");return}
+    const pb=e.target.closest("[data-pic]");
+    if(pb){const all=pb.dataset.pic==="*", ids=all?cfg.stores.map(s=>s.id).filter(id=>staff.some(s=>s.home===id)):[pb.dataset.pic];
+      showPicture(ids,R,idx,all?"All stores":sById[ids[0]].name);return}
+    const lb=e.target.closest("#lockbtn");
+    if(lb){
+      if(!entries[LKK]){entries[LKK]={at:todayIso(),e:clone(onlyBoxes(entries))};saveMonth();rerender();return}
+      if(!lockedDays().size||lb.dataset.sure){delete entries[LKK];saveMonth();rerender();return}
+      lb.dataset.sure="1";lb.textContent="Yes, unlock";smsg("Unlocking re-plans the whole month, so other days can change too.");return}
     if(e.target.closest("#swapon")){swapMode=true;swapPick=null;rerender();return}
     if(e.target.closest("#swapdone")){swapMode=false;swapPick=null;rerender();return}
     const c=e.target.closest("[data-swi]"); if(!c||!swapMode)return;
@@ -771,6 +828,66 @@ function renderSchedule(){
     const text=scheduleTable(R).map(r=>r.join("\t")).join("\n"), msg=$("#copymsg");
     const fb=()=>{const ta=document.createElement("textarea");ta.value=text;ta.style.cssText="width:100%;height:140px";msg.replaceWith(ta);ta.select()};
     try{navigator.clipboard.writeText(text).then(()=>msg.textContent="Copied. Now paste it where you need it.",fb)}catch(e){fb()}
+  };
+}
+
+// ======================= picture for staff =======================
+// Draws the schedule in view as a picture that can be sent to a group chat. Months are split into two halves so
+// the letters stay readable on a phone.
+const PIC={O:["#ffe2a1","#6a4300"],M:["#cbe9ff","#0b4a72"],C:["#d8d0ff","#3a2a8c"],S:[null,"#1a2238"],X:["#e2e6ee","#47506a"],L:["#e2e6ee","#47506a"],H:["#ffd3dc","#8a1d33"],A:["#d33a3a","#ffffff"],V:["#cdf1e7","#0d5a4a"]};
+function drawPicture(ids,R,idx){
+  const {days,grid,sById}=R, staff=cfg.staff, F='"Schibsted Grotesk",system-ui,sans-serif', mon=MONTHS[cur.m-1];
+  const parts=idx.length>16?[idx.slice(0,Math.ceil(idx.length/2)),idx.slice(Math.ceil(idx.length/2))]:[idx];
+  const cols=Math.max(...parts.map(p=>p.length)), NW=170, CW=cols<=10?84:58, RH=48, PAD=28, W=PAD*2+NW+CW*cols;
+  const rowsOf=(id,p)=>staff.map((s,i)=>i).filter(i=>staff[i].home===id||p.some(j=>grid[i][j].store===id)).sort((a,b)=>(staff[b].home===id)-(staff[a].home===id));
+  const HEAD=58, STORE=64; let H=PAD+44;
+  ids.forEach(id=>{H+=STORE;parts.forEach(p=>{H+=HEAD+rowsOf(id,p).length*RH+20})}); H+=56+PAD-10;
+  const k=Math.min(2,4000/W,8000/H), cv=document.createElement("canvas"); cv.width=Math.round(W*k);cv.height=Math.round(H*k);
+  const g=cv.getContext("2d"); g.scale(k,k); g.fillStyle="#ffffff";g.fillRect(0,0,W,H); g.textBaseline="middle";
+  const txt=(s,x,y,size,w,col,al)=>{g.font=`${w} ${size}px ${F}`;g.fillStyle=col;g.textAlign=al||"left";g.fillText(s,x,y)};
+  const fit=(s,max,size,w)=>{g.font=`${w} ${size}px ${F}`;while(s.length>2&&g.measureText(s).width>max)s=s.slice(0,-1);return s};
+  const chip=(k2,label,x,y,w,h)=>{const c=PIC[k2]||PIC.X;let f=c[0];if(!f){f=g.createLinearGradient(x,0,x+w,0);f.addColorStop(0,"#ffe2a1");f.addColorStop(.5,"#ffd2c2");f.addColorStop(1,"#d8d0ff")}
+    g.fillStyle=f;g.beginPath();if(g.roundRect)g.roundRect(x,y,w,h,8);else g.rect(x,y,w,h);g.fill();txt(label,x+w/2,y+h/2+1,label.length>3?14:18,700,c[1],"center")};
+  const a=days[idx[0]],b=days[idx[idx.length-1]], when=idx.length===days.length?`${mon} ${cur.y}`:idx.length===1?`${DOWL[a.dow]}, ${mon} ${a.d}, ${cur.y}`:`${mon} ${a.d} to ${b.d}, ${cur.y}`;
+  let y=PAD; txt("Schedule, "+when,PAD,y+16,26,800,"#1a2238"); y+=44;
+  ids.forEach(id=>{const st=sById[id]; txt(st.name,PAD,y+34,30,800,"#1a2238"); y+=STORE;
+    parts.forEach(p=>{const rows=rowsOf(id,p), h=HEAD+rows.length*RH;
+      p.forEach((j,c)=>{const x=days[j],X=PAD+NW+c*CW; if(x.hol||x.sun){g.fillStyle=x.hol?"#fff1c9":"#f3f1fa";g.fillRect(X,y,CW,h)}
+        txt(x.hol?(x.hol.type==="special"?"Special":"Holiday"):DOW[x.dow],X+CW/2,y+15,x.hol?13:15,600,x.hol?"#8a5200":"#596381","center");
+        txt(String(x.d),X+CW/2,y+39,20,800,"#1a2238","center")});
+      rows.forEach((i,r)=>{const Y=y+HEAD+r*RH, home=staff[i].home===id;
+        g.fillStyle="#d3d9e5";g.fillRect(PAD,Y,NW+CW*p.length,1);
+        txt(fit(staff[i].name,NW-10,18,700),PAD,home?Y+RH/2+1:Y+RH/2-7,18,700,"#1a2238"); if(!home)txt("from "+(sById[staff[i].home]?.name||""),PAD,Y+RH/2+13,13,500,"#596381");
+        p.forEach((j,c)=>{const x=grid[i][j]; if(!home&&x.store!==id)return;
+          const away=home&&x.store&&x.store!==id; chip(away?"V":x.k,home?x.disp:x.k,PAD+NW+c*CW+3,Y+6,CW-6,RH-11)})});
+      y+=h+20;});
+  });
+  let X=PAD; g.fillStyle="#d3d9e5";g.fillRect(PAD,y,W-PAD*2,1); y+=16;
+  const used=new Set();ids.forEach(id=>staff.forEach((s,i)=>idx.forEach(j=>{const x=grid[i][j];if(s.home===id||x.store===id)used.add(s.home===id&&x.store&&x.store!==id?"V":x.k==="L"?"X":x.k)})));
+  [["O","O","Opening"],["M","M","Mid shift"],["C","C","Closing"],["S","S","Straight"],["X","X","Day off"],["H","H","Holiday off"],["A","AB","Absent"],["V","C-F","At another store"]].forEach(([k2,l,w])=>{if(!used.has(k2))return;
+    g.font=`500 16px ${F}`;const tw=g.measureText(w).width; if(X+44+tw>W-PAD)return; chip(k2,l,X,y,36,26);txt(w,X+43,y+14,16,500,"#47506a");X+=43+tw+20});
+  return cv;
+}
+async function showPicture(ids,R,idx,name){
+  try{await Promise.race([Promise.all(["500 16px","700 18px","800 26px"].map(f=>document.fonts.load(`${f} "Schibsted Grotesk"`))),sleep(1500)])}catch(e){}
+  const cv=drawPicture(ids,R,idx), blob=await new Promise(r=>cv.toBlob(r,"image/png"));
+  const a=R.days[idx[0]].d, b=R.days[idx[idx.length-1]].d;
+  const file=`${name} ${MONTHS[cur.m-1]} ${idx.length===R.days.length?"":a===b?a+" ":a+"-"+b+" "}${cur.y}.png`.replace(/[^\w .-]/g,"");
+  const url=URL.createObjectURL(blob), dl=document.createElement("dialog"); dl.className="pic";
+  dl.innerHTML=`<div class="tools"><button class="btn primary" id="picsave">Save picture</button><button class="btn" id="picclose">Close</button><span class="hint" id="picmsg" role="status">Then send it to your group chat.</span></div><div class="picbox"><img alt="Schedule picture"></div>`;
+  dl.querySelector("img").src=url; document.body.appendChild(dl); dl.showModal();
+  const msg=t=>{dl.querySelector("#picmsg").textContent=t}, done=()=>{dl.close()};
+  dl.addEventListener("close",()=>{URL.revokeObjectURL(url);dl.remove()});
+  dl.querySelector("#picclose").onclick=done;
+  dl.addEventListener("click",e=>{if(e.target===dl)done()});
+  const pic=new File([blob],file,{type:"image/png"}), canShare=!IN_CLAUDE&&/Android|iPhone|iPad/i.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files:[pic]});
+  if(canShare)dl.querySelector("#picsave").textContent="Send or save picture";
+  dl.querySelector("#picsave").onclick=async()=>{
+    try{
+      if(IN_CLAUDE){const d=await window.claude.use("downloads");if(!d){msg("Press and hold the picture to save it.");return}await d.save({filename:file,data:blob});msg("Saved.");return}
+      if(canShare){await navigator.share({files:[pic]});return}
+      const l=document.createElement("a");l.href=url;l.download=file;l.click();msg("Saved to your downloads.");
+    }catch(e){if(e&&(e.code==="declined"||e.name==="AbortError"))return;msg("Press and hold the picture to save it.")}
   };
 }
 
@@ -819,13 +936,21 @@ function renderSetup(){
     // holidays
     const list=(cfg.holidays||[]).map((h,i)=>({...h,i})).sort((a,b)=>(a.date||"9").localeCompare(b.date||"9"));
     html+=sec("holidays","Holidays",`${list.length} dates · regular and special share the days off evenly`,`
-      <p class="hint">On a holiday every store still runs a normal day: 1 opener and its usual closers, with Straight only when it would be given anyway. Holidays take turns: nobody gets Straight on two holidays in a row, and holiday Straights, openings and days off go to whoever has had the fewest so far this year. Anyone extra gets the holiday off. Regular holidays (double pay) and special non-working days (+30%) take turns separately, so everyone gets the same share of both. "Work on holidays" under Stores can raise how many work; leave it empty for everyone.</p>
+      <p class="hint">On a holiday every store still runs a normal day: 1 opener and its usual closers, with Straight only when it would be given anyway. Holidays take turns: nobody gets Straight on two holidays in a row, and holiday Straights, openings and days off go to whoever has had the fewest so far this year. Anyone extra gets the holiday off. Regular holidays (double pay) and special non-working days (+30%) take turns separately, so everyone gets the same share of both. "Work on holidays" under Stores can raise how many work; leave it empty for everyone. Eid'l Fitr and Eid'l Adha are announced separately each year, so add them here once Malacañang gives the dates.</p>
       <div class="rows">${list.map(h=>`<div class="row" data-kind="hol" data-i="${h.i}"><input class="t" type="date" id="hd-${h.i}" data-f="date" value="${esc(h.date)}">
         <select class="t" id="ht-${h.i}" data-f="type"><option value="regular"${h.type!=="special"?" selected":""}>Regular</option><option value="special"${h.type==="special"?" selected":""}>Special</option></select>
         <input class="t" id="hn-${h.i}" data-f="name" value="${esc(h.name)}" style="flex:1;min-width:12ch"><button class="btn danger" data-del="hol">Remove</button></div>`).join("")}</div>
       <div><button class="btn primary" id="addhol">Add a holiday</button></div>`);
   }
-  html+=sec("connect","Google Sheet",conn.url?(loadErr?"Can't reach it right now":"Connected: every browser uses it"):"Not connected: this browser only",`
+  html+=sec("move","Move or back up your roster","Copy everything here, or load a copy",`
+    <p class="hint">This copies your staff, stores, holidays and every month's day offs, absences and swaps as text. Open TFTG Roster in the other place, come to this same spot, and paste it in the box there.</p>
+    <div class="tools"><button class="btn primary" id="mvcopy">Copy my roster</button><span class="hint" id="mvmsg" role="status"></span></div>
+    <label class="f">Paste a copied roster here<textarea class="t" id="mvin" rows="3" placeholder="Paste here"></textarea></label>
+    <div class="tools" id="mvwrap"><button class="btn" id="mvload">Load it</button></div>`);
+  if(IN_CLAUDE)html+=sec("connect","Where it's saved",loadErr?"Can't reach it right now":"Online, for every browser",`
+    <p class="hint">Everything saves online by itself. Open this page in any browser or phone where you're signed in to your Claude account and you'll see the same roster. Only you can open it. A copy also stays on this device, so changes made without internet are sent when it's back.</p>
+    ${loadErr?`<p class="hint">${esc(loadErr)}</p>`:""}`);
+  else html+=sec("connect","Google Sheet",conn.url?(loadErr?"Can't reach it right now":"Connected: every browser uses it"):"Not connected: this browser only",`
     <p class="hint">${conn.url?"Everything is saved in your <b>TFTG Roster Data</b> Google Sheet, so every browser and phone shows the same roster. A copy is also kept on this device, so the site still opens without internet and sends your changes when it's back.":"Right now changes are saved in <b>this browser only</b>. Another browser or phone won't see them. Connect the <b>TFTG Roster Data</b> sheet to share one roster everywhere:"}</p>
     <ol class="steps"><li>Open the <b>TFTG Roster Data</b> sheet and go to <b>Extensions › Apps Script</b>.</li>
     <li>Delete what's there and paste the code from <a href="https://github.com/epsdizon/TFTGSched/blob/main/apps-script/Code.gs" target="_blank" rel="noopener">Code.gs</a>.</li>
@@ -841,7 +966,16 @@ function renderSetup(){
 function bindSetup(set){
   const m=$("#main");
   m.addEventListener("toggle",e=>{const d=e.target;if(d.matches&&d.matches("details.sec")){if(d.open)openSec=d.dataset.sec;else if(openSec===d.dataset.sec)openSec=""}},true);
-  $("#cf").addEventListener("submit",e=>{e.preventDefault();const u=$("#curl").value.trim();conn={url:u,pin:"",off:!u};
+  if(cfgLoaded&&!mergeAsk){
+    $("#mvcopy").onclick=()=>{const t=rosterText(),msg=x=>$("#mvmsg").textContent=x;
+      const fb=()=>{$("#mvin").value=t;$("#mvin").focus();$("#mvin").select();msg("Copy the selected text below.")};
+      try{navigator.clipboard.writeText(t).then(()=>msg("Copied. Now paste it in the other place."),fb)}catch(e){fb()}};
+    $("#mvload").onclick=()=>{const o=readRosterText($("#mvin").value),ks=o?Object.keys(o.months).sort():[];
+      if(!o){$("#mvmsg").textContent="That isn't a copied roster. Tap Copy my roster in the other place, then paste here.";return}
+      $("#mvwrap").innerHTML=`<span class="inline-confirm">Load ${o.config.staff.length} staff, ${o.config.stores.length} stores and ${ks.length?`day offs for ${ks.map(mName).join(", ")}`:"no day offs"}? This replaces the same months and the Setup here. <button class="btn primary" id="mvyes">Yes, load it</button><button class="btn" id="mvno">No</button></span>`;
+      $("#mvno").onclick=render;$("#mvyes").onclick=async()=>{setStatus("Saving…");openSec="";tab="dayoffs";await useRosterText(o)}};
+  }else $("#mvcopy").disabled=$("#mvload").disabled=true;
+  if($("#cf"))$("#cf").addEventListener("submit",e=>{e.preventDefault();const u=$("#curl").value.trim();conn={url:u,pin:"",off:!u};
     try{localStorage.setItem(LS,JSON.stringify(conn))}catch(err){}
     $("#cmsg").textContent="Connecting…";cfgLoaded=false;loadAll(true);});
   if(!cfgLoaded)return;
@@ -892,43 +1026,98 @@ function bindSetup(set){
 function render(){
   $("#mlabel").textContent=`${MONTHS[cur.m-1]} ${cur.y}`;
   document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===tab));
+  const key=[tab,cur.y,cur.m,view,view==="month"?0:fd,cfgLoaded,!!mergeAsk].join(), same=key===shownKey, y=window.scrollY;
+  const at=same?[...document.querySelectorAll("#main .scroll")].map(e=>[e.scrollLeft,e.scrollTop]):[];
+  shownKey=key; draw();
+  const bx=document.querySelectorAll("#main .scroll");
+  if(same){bx.forEach((e,k)=>{if(at[k]){e.scrollLeft=at[k][0];e.scrollTop=at[k][1]}});window.scrollTo(0,y);return}
+  if(y>0)window.scrollTo(0,0);
+  if(view==="month"&&tab!=="setup"&&!mergeAsk)bx.forEach(b=>{const th=b.querySelector("thead th.now"),nm=b.querySelector("th.name");
+    if(th&&nm)b.scrollLeft=Math.max(0,th.offsetLeft-nm.offsetWidth-th.offsetWidth)});
+}
+function draw(){
   const old=$("#main"), fresh=old.cloneNode(false); old.replaceWith(fresh);
   if(tab==="setup")return renderSetup();
   if(mergeAsk){fresh.innerHTML=mergeHtml();bindMerge();return}
-  if(!cfgLoaded){fresh.innerHTML=loadErr?`<div class="empty"><b>Couldn't open your roster</b>${esc(loadErr)} Check the link in Setup.</div>`:`<div class="empty"><b>Loading your roster</b>Getting your stores, staff and day offs from Google Sheets.</div>`;return}
+  if(!cfgLoaded){fresh.innerHTML=loadErr?`<div class="empty"><b>Couldn't open your roster</b>${esc(loadErr)} Check the link in Setup.</div>`:`<div class="empty"><b>Loading your roster</b>Getting your stores, staff and day offs.</div>`;return}
+  if(!conn.url&&lsGet("tftg-onebrowser")!=="ok"){const n=document.createElement("section");n.className="nudge";n.id="onebr";
+    n.innerHTML=`<span><b>This page saves in this browser only.</b> To use your roster on another phone or computer, copy it from here.</span><button class="btn primary" id="obgo">Copy my roster</button><button class="btn" id="obok">Hide</button>`;
+    setTimeout(()=>{const m=$("#main");if(m&&!$("#onebr")&&tab!=="setup"){m.prepend(n);$("#obgo").onclick=()=>{tab="setup";openSec="move";render()};$("#obok").onclick=()=>{lsSet("tftg-onebrowser","ok");n.remove();setHdr()};setHdr()}},0)}
   if(!cfg.stores.length){fresh.innerHTML=`<div class="empty"><b>No stores yet</b>Add your stores and staff in Setup.</div>`;return}
   (tab==="schedule"?renderSchedule:renderDayoffs)();
 }
 
-// ======================= Google Sheet storage =======================
-// Everything is saved in the Google Sheet, which every browser shares. A copy is also kept on this device,
-// so the site still opens if the sheet can't be reached; anything saved here meanwhile is sent the next time.
+// ======================= saving =======================
+// Opened in Claude, the page saves to its own online store, so every browser and phone where the owner is signed in
+// shows the same roster with nothing to set up. Opened on GitHub Pages it saves in that browser, or in the
+// TFTG Roster Data Google Sheet if its link is connected in Setup.
+// A copy is always kept on the device: if the online copy can't be reached, changes wait here and are sent later.
 const DIRTY="tftg-roster-unsent", SYNCED="tftg-roster-synced";
+const PLACE=IN_CLAUDE?"online copy":"Google Sheet";
+const clone=o=>JSON.parse(JSON.stringify(o));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const stable=o=>JSON.stringify(o,(k,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.keys(v).sort().reduce((a,x)=>(a[x]=v[x],a),{}):v);
 const canSend=()=>!!conn.url&&lsGet(SYNCED)===conn.url;
-function localMonthsAll(){const out={};try{for(let n=0;n<localStorage.length;n++){const key=localStorage.key(n);
-  if(key&&key.startsWith(LSM)){const v=lsGet(key);if(v&&v.entries&&Object.keys(v.entries).length)out[key.slice(LSM.length)]=v}}}catch(e){}return out}
+const localOnly=()=>conn.url?"Saved here":"This browser only";
+function localMonthsAll(){const out={};lsKeys().forEach(key=>{
+  if(key.startsWith(LSM)){const v=lsGet(key);if(v&&v.entries&&Object.keys(v.entries).length)out[key.slice(LSM.length)]=v}});return out}
+const isDirty=key=>!!(lsGet(DIRTY)||{})[key];
 function markDirty(key,on){const d=lsGet(DIRTY)||{};if(on)d[key]=1;else delete d[key];lsSet(DIRTY,d)}
 function withMonth(k,e,fn){const [y,m]=k.split("-").map(Number),keep={cur,entries};try{cur={y,m};entries=e;return fn()}finally{cur=keep.cur;entries=keep.entries}}
-function tableFor(k,e){try{return withMonth(k,e,()=>scheduleTable(compute()))}catch(x){return null}}
-function setCfg(c){
-  cfg={stores:c.stores||[],staff:c.staff||[],holidays:c.holidays||[],settings:c.settings||{sMin:1,sMax:2,sMonth:6}};
-  cfg.stores.forEach(st=>{if(st.closeOnly===undefined){const d=DEFAULT_CFG.stores.find(x=>x.id===st.id);if(d&&d.closeOnly)st.closeOnly=JSON.parse(JSON.stringify(d.closeOnly))}});
+function tableFor(k,e){if(IN_CLAUDE)return null;try{return withMonth(k,e,()=>scheduleTable(compute()))}catch(x){return null}}
+function setCfg(raw){
+  const c=clone(raw);
+  cfg={stores:c.stores||[],staff:c.staff||[],holidays:c.holidays||[],settings:c.settings||{sMin:1,sMax:2,sMonth:6},holYears:c.holYears||[]};
+  cfg.stores.forEach(st=>{if(st.closeOnly===undefined){const d=DEFAULT_CFG.stores.find(x=>x.id===st.id);if(d&&d.closeOnly)st.closeOnly=clone(d.closeOnly)}});
+  // rosters saved before a year's holidays were known get that year's list once
+  [...new Set(DEFAULT_CFG.holidays.map(h=>h.date.slice(0,4)))].forEach(y=>{if(cfg.holYears.includes(y))return;
+    if(!cfg.holidays.some(h=>String(h.date).startsWith(y)))cfg.holidays.push(...clone(DEFAULT_CFG.holidays.filter(h=>h.date.startsWith(y))));
+    cfg.holYears.push(y)});
+}
+// --- online store in Claude: tftg/roster = Setup, months/2027-01 = that month's boxes
+let dbp=null, chain=Promise.resolve(), watching=false;
+async function getDb(){dbp=dbp||window.claude.use("db");const db=await dbp;if(!db){dbp=null;throw new Error("network")}return db}
+async function readFresh(ref){for(let t=0;;t++){const s=await ref.get();if(!s.metadata||!s.metadata.fromCache)return s;if(t>=6)throw new Error("network");await sleep(700)}}
+function dbApi(body){
+  const work=async()=>{const db=await getDb();
+    if(body.action==="saveConfig"){await db.doc("tftg/roster").set(clone(body.config));return {ok:true}}
+    if(body.action==="saveMonth"){await db.doc("months/"+body.month).set({entries:clone(body.entries)});return {ok:true}}
+    const c=await readFresh(db.doc("tftg/roster")), q=await readFresh(db.collection("months")), months={};
+    q.docs.forEach(d=>{months[d.id]=clone(d.data())});
+    return {ok:true,config:c.exists?clone(c.data()):null,months};
+  };
+  const run=()=>Promise.race([work(),sleep(20000).then(()=>{throw new Error("network")})]);
+  const p=chain.then(run,run); chain=p.catch(()=>{}); return p;
+}
+// changes made on another phone or computer show up here by themselves
+async function watch(){
+  if(!IN_CLAUDE||watching)return; watching=true;
+  try{const db=await getDb(), typing=()=>/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName||"");
+    const stop=()=>{watching=false};
+    db.collection("months").onSnapshot(q=>{if(q.metadata.fromCache||mergeAsk)return;let ch=false;
+      q.docs.forEach(d=>{const k=d.id;if(pendingMonth===k||isDirty("m:"+k))return;const e=clone((d.data()||{}).entries||{});
+        if(stable(e)===stable(monthCache[k]||{}))return;monthCache[k]=e;lsSet(LSM+k,{entries:e,t:Date.now()});ch=true;if(k===mkey(cur.y,cur.m))entries=e});
+      if(ch&&tab!=="setup")render()},stop);
+    db.doc("tftg/roster").onSnapshot(s=>{if(s.metadata.fromCache||!s.exists||pendingCfg||isDirty("cfg")||mergeAsk||typing())return;
+      const was=stable(cfg);setCfg(s.data());if(stable(cfg)!==was){lsSet(LSC,cfg);render()}},stop);
+  }catch(e){watching=false}
 }
 async function api(body,keep){
+  if(IN_CLAUDE)return dbApi(body);
   const r=await fetch(conn.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body),keepalive:!!keep});
   const j=await r.json(); if(!j.ok)throw new Error(j.error||"Save failed"); return j;
 }
+const editN={}; // counts edits, so a save that finishes late never marks a newer edit as saved
 async function pushDirty(){
   const d=lsGet(DIRTY)||{};
-  if(d.cfg){const c=lsGet(LSC);if(c)await api({action:"saveConfig",config:c});markDirty("cfg",false)}
+  if(d.cfg){const n=editN.cfg,c=lsGet(LSC);if(c)await api({action:"saveConfig",config:c});if(editN.cfg===n)markDirty("cfg",false)}
   for(const key of Object.keys(d).filter(x=>x.startsWith("m:"))){
-    const k=key.slice(2), v=lsGet(LSM+k);
+    const k=key.slice(2), v=lsGet(LSM+k), n=editN[k];
     if(v)await api({action:"saveMonth",month:k,entries:v.entries||{},table:tableFor(k,v.entries||{})});
-    markDirty(key,false);
+    if(editN[k]===n)markDirty(key,false);
   }
 }
-// The first time a browser meets the sheet: months only this browser has are sent up; if both have
+// The first time a browser meets the shared copy: months only this browser has are sent up; if both have
 // different versions of the same month (or Setup), the person picks which to keep. This happens once per browser.
 let mergeAsk=null;
 function mergePlan(j){
@@ -943,22 +1132,22 @@ async function adopt(plan,useLocal){
   for(const k of [...plan.up,...(useLocal?plan.clash:[])]){const e=plan.lm[k].entries;await api({action:"saveMonth",month:k,entries:e,table:tableFor(k,e)})}
   lsSet(DIRTY,{});lsSet(SYNCED,conn.url);
 }
-function useSheet(j,k){
-  if(j.config){if(!pendingCfg)setCfg(j.config)}else if(!cfg)setCfg(lsGet(LSC)||DEFAULT_CFG);
+function useShared(j,k){
+  if(j.config){if(!pendingCfg&&!isDirty("cfg"))setCfg(j.config)}else if(!cfg)setCfg(lsGet(LSC)||DEFAULT_CFG);
   lsSet(LSC,cfg);
-  const ms=j.months||{};
-  Object.keys(ms).forEach(mk=>{if(pendingMonth===mk)return;const e=(ms[mk]&&ms[mk].entries)||{};
+  const ms=j.months||{}, busy=mk=>pendingMonth===mk||isDirty("m:"+mk);
+  Object.keys(ms).forEach(mk=>{if(busy(mk))return;const e=(ms[mk]&&ms[mk].entries)||{};
     monthCache[mk]=e;lsSet(LSM+mk,{entries:e,t:Date.now()});if(mk===k)entries=e});
-  if(!ms[k]&&pendingMonth!==k){entries={};monthCache[k]=entries}
+  if(!ms[k]&&!busy(k)){entries={};monthCache[k]=entries}
 }
 async function loadAll(first){
   const seq=++loadSeq, k=mkey(cur.y,cur.m);
   if(!conn.url){
     if(!pendingCfg)setCfg(lsGet(LSC)||DEFAULT_CFG);
     if(pendingMonth!==k){const v=lsGet(LSM+k);entries=(v&&v.entries)||{}}
-    cfgLoaded=true;loadErr="";setStatus("Saved on this browser only");render();return;
+    cfgLoaded=true;loadErr="";setStatus("This browser only");render();return;
   }
-  setStatus("Loading…");
+  if(!cfgLoaded)setStatus("Loading…");
   try{
     if(canSend())await pushDirty();
     let j=await api({action:"loadAll"});
@@ -969,64 +1158,86 @@ async function loadAll(first){
       await adopt(plan,true);
       if(plan.up.length||plan.cfgUp){j=await api({action:"loadAll"});if(seq!==loadSeq)return}
     }
-    mergeAsk=null;useSheet(j,k);
-    cfgLoaded=true;loadErr="";setStatus("Saved ✓");
-    if(first&&tab==="setup"&&openSec==="connect")tab="dayoffs";
+    mergeAsk=null;useShared(j,k);
+    cfgLoaded=true;loadErr="";setStatus(pendingMonth||pendingCfg?"Saving…":"Saved ✓");watch();
   }catch(e){
     if(seq!==loadSeq)return;
-    // sheet not reachable: keep working with this device's copy; it is sent when the sheet is back
+    // not reachable: keep working with this device's copy; it is sent when the connection is back
     if(!cfgLoaded||!cfg)setCfg(lsGet(LSC)||DEFAULT_CFG);
     if(pendingMonth!==k){const v=lsGet(LSM+k);entries=(v&&v.entries)||{}}
-    cfgLoaded=true;loadErr=/fetch|network|load failed|json/i.test(String(e.message||e))?"The Google Sheet couldn't be reached.":String(e.message||e);
-    setStatus("Sheet offline: saved here",true);
+    cfgLoaded=true;loadErr=/fetch|network|load failed|json/i.test(String(e.message||e.code||e))?`The ${PLACE} couldn't be reached.`:String(e.message||e.code||e);
+    setStatus("Offline: saved here",true);
   }
   render();
 }
 function mergeHtml(){
-  const {plan}=mergeAsk, n=e=>Object.values(e||{}).reduce((a,x)=>a+(x&&typeof x==="object"?Object.keys(x).length:0),0);
-  const mName=k=>{const [y,m]=k.split("-").map(Number);return `${MONTHS[m-1]} ${y}`};
+  const {plan}=mergeAsk, n=e=>Object.entries(e||{}).reduce((a,[id,x])=>a+(id[0]!=="~"&&x&&typeof x==="object"?Object.keys(x).length:0),0);
   const bx=v=>`${v} marked box${v===1?"":"es"}`;
-  const rows=plan.clash.map(k=>`<li><b>${mName(k)}:</b> this browser has ${bx(n(plan.lm[k].entries))}, the Google Sheet has ${bx(n(plan.sm[k].entries))}.</li>`).join("")
+  const rows=plan.clash.map(k=>`<li><b>${mName(k)}:</b> this browser has ${bx(n(plan.lm[k].entries))}, the ${PLACE} has ${bx(n(plan.sm[k].entries))}.</li>`).join("")
     +(plan.cfgClash?`<li><b>Setup</b> (staff, stores, holidays) is different too.</li>`:"");
   return `<section class="changes merge"><h3>Which changes should the site keep?</h3>
-    <p class="say">This browser has changes that are different from your Google Sheet:</p><ul>${rows}</ul>
-    <p class="hint">Pick the one with your latest work. After this, every browser uses the Google Sheet, so you only see this once.</p>
-    <div class="tools"><button class="btn primary" id="keepLocal">Keep this browser's changes</button><button class="btn" id="keepSheet">Keep the Google Sheet's</button></div></section>`;
+    <p class="say">This browser has changes that are different from the ${PLACE}:</p><ul>${rows}</ul>
+    <p class="hint">Pick the one with your latest work. After this, every browser uses the ${PLACE}, so you only see this once.</p>
+    <div class="tools"><button class="btn primary" id="keepLocal">Keep this browser's changes</button><button class="btn" id="keepSheet">Keep the ${PLACE}</button></div></section>`;
 }
 function bindMerge(){
   const go=async useLocal=>{const {plan}=mergeAsk;setStatus("Saving…");
-    try{await adopt(plan,useLocal);mergeAsk=null;loadAll()}catch(e){setStatus("Sheet not reached",true)}};
+    try{await adopt(plan,useLocal);mergeAsk=null;loadAll()}catch(e){setStatus("Not reached, try again",true)}};
   $("#keepLocal").onclick=()=>go(true);$("#keepSheet").onclick=()=>go(false);
 }
 function saveCfg(){
-  lsSet(LSC,cfg);
-  if(!canSend()){if(conn.url)markDirty("cfg",true);setStatus(conn.url?"Saved here":"Saved on this browser only");saveMonth(true);return}
+  editN.cfg=(editN.cfg||0)+1; lsSet(LSC,cfg);
+  if(!canSend()){if(conn.url)markDirty("cfg",true);setStatus(localOnly());saveMonth(true);return}
   markDirty("cfg",true);pendingCfg=true;setStatus("Saving…");clearTimeout(cfgTimer);
-  cfgTimer=setTimeout(()=>flushCfg(),700);
+  cfgTimer=setTimeout(()=>flushCfg(),600);
 }
 async function flushCfg(keep){
-  clearTimeout(cfgTimer);
-  try{await api({action:"saveConfig",config:cfg},keep);markDirty("cfg",false);pendingCfg=false;setStatus("Saved ✓");if(!keep)saveMonth(true)}
-  catch(e){pendingCfg=false;setStatus("Saved here, sheet not reached",true)}
+  clearTimeout(cfgTimer); const n=editN.cfg;
+  try{await api({action:"saveConfig",config:cfg},keep);if(editN.cfg===n){markDirty("cfg",false);pendingCfg=false;setStatus("Saved ✓")}if(!keep&&!IN_CLAUDE)saveMonth(true)}
+  catch(e){if(editN.cfg===n)pendingCfg=false;setStatus("Offline: saved here",true)}
 }
 function saveMonth(quiet){
   const k=mkey(cur.y,cur.m);
-  lsSet(LSM+k,{entries,t:Date.now()});monthCache[k]=entries;
-  if(!canSend()){if(conn.url)markDirty("m:"+k,true);if(!quiet)setStatus(conn.url?"Saved here":"Saved on this browser only");return}
+  editN[k]=(editN[k]||0)+1; lsSet(LSM+k,{entries,t:Date.now()});monthCache[k]=entries;
+  if(!canSend()){if(conn.url)markDirty("m:"+k,true);if(!quiet)setStatus(localOnly());return}
   markDirty("m:"+k,true);pendingMonth=k;if(!quiet)setStatus("Saving…");clearTimeout(monthTimer);
-  monthTimer=setTimeout(()=>flushMonth(k),700);
+  monthTimer=setTimeout(()=>flushMonth(k),600);
 }
 async function flushMonth(k,keep){
-  clearTimeout(monthTimer);
+  clearTimeout(monthTimer); const n=editN[k];
   const e=k===mkey(cur.y,cur.m)?entries:(monthCache[k]||((lsGet(LSM+k)||{}).entries)||{});
-  const snap=JSON.parse(JSON.stringify(e)), table=tableFor(k,snap);
-  try{await api({action:"saveMonth",month:k,entries:snap,table},keep);markDirty("m:"+k,false);if(pendingMonth===k)pendingMonth=null;setStatus("Saved ✓")}
-  catch(x){if(pendingMonth===k)pendingMonth=null;setStatus("Saved here, sheet not reached",true)}
+  const snap=clone(e), table=tableFor(k,snap);
+  try{await api({action:"saveMonth",month:k,entries:snap,table},keep);
+    if(editN[k]===n){markDirty("m:"+k,false);if(pendingMonth===k)pendingMonth=null;setStatus("Saved ✓")}}
+  catch(x){if(editN[k]===n&&pendingMonth===k)pendingMonth=null;setStatus("Offline: saved here",true)}
 }
 // closing or leaving the page: send what is still waiting
 function flushNow(){if(!canSend())return;if(pendingCfg)flushCfg(true);if(pendingMonth)flushMonth(pendingMonth,true)}
 window.addEventListener("pagehide",flushNow);
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")flushNow()});
+function refresh(){if(cfgLoaded&&!pendingCfg&&!pendingMonth&&!mergeAsk&&!/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName||""))loadAll()}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")flushNow();else refresh()});
+window.addEventListener("focus",refresh);
+window.addEventListener("online",refresh);
+
+// --- move or back up: the whole roster as text, to paste into the same page somewhere else
+function rosterText(){
+  const months={};Object.entries(localMonthsAll()).forEach(([k,v])=>months[k]=v.entries);
+  Object.entries(monthCache).forEach(([k,e])=>{if(e&&Object.keys(e).length)months[k]=e;else delete months[k]});
+  return JSON.stringify({tftgRoster:1,config:cfg,months});
+}
+function readRosterText(t){
+  let o;try{o=JSON.parse(String(t).trim())}catch(e){return null}
+  if(!o||!o.tftgRoster||!o.config||!Array.isArray(o.config.stores)||!Array.isArray(o.config.staff)||typeof o.months!=="object")return null;
+  const months={};Object.entries(o.months||{}).forEach(([k,e])=>{if(/^\d{4}-\d{2}$/.test(k)&&e&&typeof e==="object")months[k]=e});
+  return {config:o.config,months};
+}
+async function useRosterText(o){
+  setCfg(o.config);lsSet(LSC,cfg);editN.cfg=(editN.cfg||0)+1;if(conn.url)markDirty("cfg",true);
+  Object.entries(o.months).forEach(([k,e])=>{monthCache[k]=e;editN[k]=(editN[k]||0)+1;lsSet(LSM+k,{entries:e,t:Date.now()});if(conn.url)markDirty("m:"+k,true)});
+  if(conn.url)lsSet(SYNCED,conn.url);
+  entries=monthCache[mkey(cur.y,cur.m)]||{};
+  await loadAll();
+}
 function step(dir,f){
   monthCache[mkey(cur.y,cur.m)]=entries;
   if(pendingMonth&&canSend())flushMonth(pendingMonth);
@@ -1036,8 +1247,7 @@ function step(dir,f){
   render();loadAll();
 }
 $("#prev").onclick=()=>step(-1);$("#next").onclick=()=>step(1);
-$("#tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;tab=b.dataset.tab;history.replaceState(null,"","#"+tab);render()};
-window.addEventListener("focus",()=>{if(cfgLoaded&&!pendingCfg&&!pendingMonth&&!document.activeElement.closest?.("main"))loadAll()});
+$("#tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;tab=b.dataset.tab;try{history.replaceState(null,"","#"+tab)}catch(e){}render()};
 window.addEventListener("resize",setHdr);
 {const v=lsGet("tftg-view");if(["month","week","day"].includes(v))view=v;}
 render();loadAll(true);

@@ -13,4 +13,15 @@ Open the site, type each person's requested day offs, and it builds the schedule
 - Swap shifts: on the Schedule page, tap "Swap two people's shifts", then two people working at the same store on the same day. Only those two shifts change; the rest of the month stays the same. Swaps are listed with an Undo button.
 - "Absent today" marks a sudden absence: only that day is re-planned, and the Schedule page lists who must change shift.
 
-No key or PIN is needed. Once the Google Sheet script is deployed (see apps-script/Code.gs) and its link is set in index.html (SHEET_URL), every browser saves to and loads from the "TFTG Roster Data" sheet automatically; a copy is kept in the browser so the site still works offline and sends changes later. The first time a browser that already has its own changes meets the sheet, it asks which version to keep. Optionally, link the "TFTG Roster Data" Google Sheet (Setup › Google Sheet backup) to keep a copy there; `apps-script/Code.gs` is the script that goes in the sheet.
+- Lock a month once it is sent out: later changes only re-plan the day that was changed.
+- 2026 and 2027 holidays are built in (Proclamations 1006 and 1427). Eid'l Fitr and Eid'l Adha are announced separately, so add them in Setup.
+- "Picture" on the Schedule page makes an image of one store or all stores to send to staff.
+
+## Where the data is saved
+
+The same `index.html` works in two places:
+
+- **In Claude** (published as a private page): saves to the page's own online store, so every browser and phone where the owner is signed in shows the same roster. Nothing to set up.
+- **On GitHub Pages**: saves in that one browser. To share it, move the roster with Setup > Move or back up your roster, or connect the "TFTG Roster Data" Google Sheet with `apps-script/Code.gs`.
+
+A copy is always kept on the device, so changes made offline are sent later.
