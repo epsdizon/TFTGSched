@@ -19,9 +19,18 @@ Open the site, type each person's requested day offs, and it builds the schedule
 
 ## Where the data is saved
 
-The same `index.html` works in two places:
+The same `index.html` works in three places:
 
-- **In Claude** (published as a private page): saves to the page's own online store, so every browser and phone where the owner is signed in shows the same roster. Nothing to set up.
-- **On GitHub Pages**: saves in that one browser. To share it, move the roster with Setup > Move or back up your roster, or connect the "TFTG Roster Data" Google Sheet with `apps-script/Code.gs`.
+- **On Cloudflare** (the address to use every day): one shared copy, so every phone and computer that opens the address continues from the same place. `cloudflare/worker.js` serves the page from GitHub Pages and keeps the roster in a SQLite-backed Durable Object. Two devices can edit the same month; only the boxes each one changed are written.
+- **In Claude** (a private page): saves to the page's own online store, for the owner only.
+- **On GitHub Pages**: saves in that one browser until the Cloudflare address is pasted in Setup > Continue on another device.
 
-A copy is always kept on the device, so changes made offline are sent later.
+A copy is always kept on the device, so changes made offline are sent later. There is no password: anyone with the Cloudflare address can open and change the roster, so don't put it in this public repository.
+
+### Set up Cloudflare (once, free plan)
+
+1. In the Cloudflare dashboard open Workers & Pages > Create application > Import a repository.
+2. Pick this repository, keep the settings as they are (`wrangler.jsonc` has them), and choose Save and Deploy.
+3. Open the `workers.dev` address it gives you.
+
+`apps-script/Code.gs` is the older Google Sheet option; its Web app link can still be pasted in the same Setup box.

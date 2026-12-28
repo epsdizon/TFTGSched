@@ -1,0 +1,9 @@
+{
+  // Cloudflare settings for the shared TFTG Roster site. "npx wrangler deploy" reads this file.
+  "name": "tftgsched",
+  "main": "cloudflare/worker.js",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": true,
+  "durable_objects": { "bindings": [{ "name": "ROSTER", "class_name": "Roster" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Roster"] }]
+}

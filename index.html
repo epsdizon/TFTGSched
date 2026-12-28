@@ -267,6 +267,10 @@ let conn={url:"",pin:""};
 try{conn=Object.assign(conn,JSON.parse(localStorage.getItem(LS)||"{}"))}catch(e){}
 if(!conn.url&&!conn.off&&SHEET_URL)conn.url=SHEET_URL;
 if(IN_CLAUDE)conn={url:"claude",pin:""};
+// any web address other than GitHub Pages is the Cloudflare site (cloudflare/worker.js), which keeps the shared roster at /api
+const OWN_SITE=!IN_CLAUDE&&/^https?:$/.test(location.protocol)&&!/(^|\.)github\.io$/.test(location.hostname);
+if(OWN_SITE)conn={url:"/api",pin:""};
+const onCloudflare=()=>/\/api$/.test(conn.url);
 let cfg=null, entries={}, cur, tab="dayoffs", brush="X", openSec="", view="month", fd=0, swapMode=false, swapPick=null, moreOpen=false, shownKey="";
 let cfgLoaded=false, loadErr="", pendingCfg=false, pendingMonth=null, cfgTimer=null, monthTimer=null, loadSeq=0;
 const $=s=>document.querySelector(s);
@@ -950,22 +954,24 @@ function renderSetup(){
   if(IN_CLAUDE)html+=sec("connect","Where it's saved",loadErr?"Can't reach it right now":"Online, for every browser",`
     <p class="hint">Everything saves online by itself. Open this page in any browser or phone where you're signed in to your Claude account and you'll see the same roster. Only you can open it. A copy also stays on this device, so changes made without internet are sent when it's back.</p>
     ${loadErr?`<p class="hint">${esc(loadErr)}</p>`:""}`);
-  else html+=sec("connect","Google Sheet",conn.url?(loadErr?"Can't reach it right now":"Connected: every browser uses it"):"Not connected: this browser only",`
-    <p class="hint">${conn.url?"Everything is saved in your <b>TFTG Roster Data</b> Google Sheet, so every browser and phone shows the same roster. A copy is also kept on this device, so the site still opens without internet and sends your changes when it's back.":"Right now changes are saved in <b>this browser only</b>. Another browser or phone won't see them. Connect the <b>TFTG Roster Data</b> sheet to share one roster everywhere:"}</p>
-    <ol class="steps"><li>Open the <b>TFTG Roster Data</b> sheet and go to <b>Extensions › Apps Script</b>.</li>
-    <li>Delete what's there and paste the code from <a href="https://github.com/epsdizon/TFTGSched/blob/main/apps-script/Code.gs" target="_blank" rel="noopener">Code.gs</a>.</li>
-    <li>Click <b>Deploy › New deployment › Web app</b>. Set <b>Execute as: Me</b> and <b>Who has access: Anyone</b>. Click Deploy and allow access.</li>
-    <li>Copy the <b>Web app URL</b> and paste it here.</li></ol>
+  else if(OWN_SITE)html+=sec("connect","Continue on another device",loadErr?"Can't reach the online copy right now":"Saved online for every device",`
+    <p class="hint">Everything saves online by itself. Open this address on any phone or computer and it continues where you left off:</p>
+    <div class="tools"><code id="ownurl">${esc(location.origin)}</code><button class="btn primary" id="cpurl">Copy the address</button><span class="hint" id="cmsg" role="status">${esc(loadErr||"")}</span></div>
+    <p class="hint">There is no password, so anyone with this address can see and change the roster. Share it only with people who should. A copy also stays on this device, so changes made without internet are sent when it's back.</p>`);
+  else html+=sec("connect","Continue on another device",conn.url?(loadErr?"Can't reach the online copy right now":"Connected to the online copy"):"Not connected: this browser only",`
+    <p class="hint">${conn.url?"This page saves to your online copy. On your other phones and computers, open that same address and it continues where you left off.":"Right now changes are saved in <b>this browser only</b>. Paste your Cloudflare address here once. Everything in this browser moves there, and any device that opens that address continues from the same place."}</p>
     <form id="cf" class="tools" style="align-items:end">
-      <label class="f" style="flex:1;min-width:220px">Web app URL<input class="t" style="width:100%" id="curl" value="${esc(conn.url)}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
+      <label class="f" style="flex:1;min-width:220px">Cloudflare address<input class="t" style="width:100%" id="curl" value="${esc(conn.url.replace(/\/api$/,""))}" placeholder="https://tftgsched.yourname.workers.dev" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
       <button class="btn primary" type="submit">Connect</button></form>
-    <p class="hint" id="cmsg">${loadErr?esc(loadErr):(cfgLoaded&&conn.url?"Connected. Everything you change is saved to the sheet.":"")}</p>`);
+    <p class="hint" id="cmsg" role="status">${loadErr?esc(loadErr):(cfgLoaded&&conn.url?`Connected. From now on you can use <a href="${esc(conn.url.replace(/\/api$/,""))}" target="_blank" rel="noopener">${esc(conn.url.replace(/\/api$/,""))}</a> everywhere.`:"")}</p>`);
   $("#main").innerHTML=html;
   bindSetup(set);
 }
 function bindSetup(set){
   const m=$("#main");
   m.addEventListener("toggle",e=>{const d=e.target;if(d.matches&&d.matches("details.sec")){if(d.open)openSec=d.dataset.sec;else if(openSec===d.dataset.sec)openSec=""}},true);
+  if($("#cpurl"))$("#cpurl").onclick=()=>{const fb=()=>{const r=document.createRange();r.selectNodeContents($("#ownurl"));const g=getSelection();g.removeAllRanges();g.addRange(r);$("#cmsg").textContent="Selected. Now copy it."};
+    try{navigator.clipboard.writeText(location.origin).then(()=>$("#cmsg").textContent="Copied. Send it to your other device.",fb)}catch(e){fb()}};
   if(cfgLoaded&&!mergeAsk){
     $("#mvcopy").onclick=()=>{const t=rosterText(),msg=x=>$("#mvmsg").textContent=x;
       const fb=()=>{$("#mvin").value=t;$("#mvin").focus();$("#mvin").select();msg("Copy the selected text below.")};
@@ -975,7 +981,10 @@ function bindSetup(set){
       $("#mvwrap").innerHTML=`<span class="inline-confirm">Load ${o.config.staff.length} staff, ${o.config.stores.length} stores and ${ks.length?`day offs for ${ks.map(mName).join(", ")}`:"no day offs"}? This replaces the same months and the Setup here. <button class="btn primary" id="mvyes">Yes, load it</button><button class="btn" id="mvno">No</button></span>`;
       $("#mvno").onclick=render;$("#mvyes").onclick=async()=>{setStatus("Saving…");openSec="";tab="dayoffs";await useRosterText(o)}};
   }else $("#mvcopy").disabled=$("#mvload").disabled=true;
-  if($("#cf"))$("#cf").addEventListener("submit",e=>{e.preventDefault();const u=$("#curl").value.trim();conn={url:u,pin:"",off:!u};
+  if($("#cf"))$("#cf").addEventListener("submit",e=>{e.preventDefault();let u=$("#curl").value.trim();
+    if(u&&!/^https?:/i.test(u))u="https://"+u;
+    if(u){try{const x=new URL(u);if(!/^([a-z0-9-]+\.)+[a-z]{2,}$|^localhost$/.test(x.hostname))throw 0;u=x.hostname==="script.google.com"?x.href:x.origin+"/api"}catch(x){$("#cmsg").textContent="That doesn't look like an address. It ends in .workers.dev";return}}
+    conn={url:u,pin:"",off:!u};
     try{localStorage.setItem(LS,JSON.stringify(conn))}catch(err){}
     $("#cmsg").textContent="Connecting…";cfgLoaded=false;loadAll(true);});
   if(!cfgLoaded)return;
@@ -1041,22 +1050,40 @@ function draw(){
   if(mergeAsk){fresh.innerHTML=mergeHtml();bindMerge();return}
   if(!cfgLoaded){fresh.innerHTML=loadErr?`<div class="empty"><b>Couldn't open your roster</b>${esc(loadErr)} Check the link in Setup.</div>`:`<div class="empty"><b>Loading your roster</b>Getting your stores, staff and day offs.</div>`;return}
   if(!conn.url&&lsGet("tftg-onebrowser")!=="ok"){const n=document.createElement("section");n.className="nudge";n.id="onebr";
-    n.innerHTML=`<span><b>This page saves in this browser only.</b> To use your roster on another phone or computer, copy it from here.</span><button class="btn primary" id="obgo">Copy my roster</button><button class="btn" id="obok">Hide</button>`;
-    setTimeout(()=>{const m=$("#main");if(m&&!$("#onebr")&&tab!=="setup"){m.prepend(n);$("#obgo").onclick=()=>{tab="setup";openSec="move";render()};$("#obok").onclick=()=>{lsSet("tftg-onebrowser","ok");n.remove();setHdr()};setHdr()}},0)}
+    n.innerHTML=`<span><b>This page saves in this browser only.</b> To continue on another phone or computer, connect the online copy.</span><button class="btn primary" id="obgo">Continue on another device</button><button class="btn" id="obok">Hide</button>`;
+    setTimeout(()=>{const m=$("#main");if(m&&!$("#onebr")&&tab!=="setup"){m.prepend(n);$("#obgo").onclick=()=>{tab="setup";openSec="connect";render()};$("#obok").onclick=()=>{lsSet("tftg-onebrowser","ok");n.remove();setHdr()};setHdr()}},0)}
   if(!cfg.stores.length){fresh.innerHTML=`<div class="empty"><b>No stores yet</b>Add your stores and staff in Setup.</div>`;return}
   (tab==="schedule"?renderSchedule:renderDayoffs)();
 }
 
 // ======================= saving =======================
-// Opened in Claude, the page saves to its own online store, so every browser and phone where the owner is signed in
-// shows the same roster with nothing to set up. Opened on GitHub Pages it saves in that browser, or in the
-// TFTG Roster Data Google Sheet if its link is connected in Setup.
+// On its Cloudflare address the page saves to the shared copy there, so every device that opens the address continues
+// from the same place. Opened in Claude it does the same with the page's own online store, for the owner only.
+// Opened on GitHub Pages it saves in that browser, until the Cloudflare address (or Google Sheet link) is connected in Setup.
 // A copy is always kept on the device: if the online copy can't be reached, changes wait here and are sent later.
-const DIRTY="tftg-roster-unsent", SYNCED="tftg-roster-synced";
-const PLACE=IN_CLAUDE?"online copy":"Google Sheet";
+const DIRTY="tftg-roster-unsent", SYNCED="tftg-roster-synced", BASE="tftg-base:"; // BASE+month = that month as last loaded from the shared copy
+const PLACE="online copy";
 const clone=o=>JSON.parse(JSON.stringify(o));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const stable=o=>JSON.stringify(o,(k,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.keys(v).sort().reduce((a,x)=>(a[x]=v[x],a),{}):v);
+const isObj=v=>!!v&&typeof v==="object"&&!Array.isArray(v);
+// Two devices can change the same month: only the boxes changed here (compared with base) are written over the shared copy.
+// The same function runs in cloudflare/worker.js.
+function merge3(base,mine,theirs){
+  if(!isObj(mine)&&!isObj(theirs))return stable(mine)===stable(base)?theirs:mine;
+  const b=isObj(base)?base:{},m=isObj(mine)?mine:{},t=isObj(theirs)?theirs:{},out={};
+  for(const k of new Set([...Object.keys(t),...Object.keys(m)])){const v=merge3(b[k],m[k],t[k]);if(v!==undefined&&!(isObj(v)&&!Object.keys(v).length))out[k]=v}
+  return out;
+}
+// after a save: take in what other devices added, and keep anything tapped here while the save was on its way
+function settle(k,snap,saved){
+  if(!saved){lsSet(BASE+k,snap);return}
+  lsSet(BASE+k,saved);
+  const here=k===mkey(cur.y,cur.m), now=here?entries:(monthCache[k]||((lsGet(LSM+k)||{}).entries)||{}), next=merge3(snap,now,saved);
+  if(stable(next)===stable(now))return;
+  monthCache[k]=next;lsSet(LSM+k,{entries:next,t:Date.now()});
+  if(here){entries=next;if(tab!=="setup")render()}
+}
 const canSend=()=>!!conn.url&&lsGet(SYNCED)===conn.url;
 const localOnly=()=>conn.url?setStatus("Offline: saved here",true):setStatus("This browser only");
 let retryT=null; const retrySoon=()=>{clearTimeout(retryT);retryT=setTimeout(refresh,15000)};
@@ -1082,7 +1109,9 @@ async function readFresh(ref){for(let t=0;;t++){const s=await ref.get();if(!s.me
 function dbApi(body){
   const work=async()=>{const db=await getDb();
     if(body.action==="saveConfig"){await db.doc("tftg/roster").set(clone(body.config));return {ok:true}}
-    if(body.action==="saveMonth"){await db.doc("months/"+body.month).set({entries:clone(body.entries)});return {ok:true}}
+    if(body.action==="saveMonth"){const ref=db.doc("months/"+body.month),was=body.replace?null:await readFresh(ref);
+      const out=body.replace?clone(body.entries):merge3(body.base,clone(body.entries),was.exists?clone((was.data()||{}).entries||{}):{});
+      await ref.set({entries:out});return {ok:true,entries:clone(out)}}
     const c=await readFresh(db.doc("tftg/roster")), q=await readFresh(db.collection("months")), months={};
     q.docs.forEach(d=>{months[d.id]=clone(d.data())});
     return {ok:true,config:c.exists?clone(c.data()):null,months};
@@ -1097,7 +1126,7 @@ async function watch(){
     const stop=()=>{watching=false};
     db.collection("months").onSnapshot(q=>{if(q.metadata.fromCache||mergeAsk)return;let ch=false;
       q.docs.forEach(d=>{const k=d.id;if(pendingMonth===k||isDirty("m:"+k))return;const e=clone((d.data()||{}).entries||{});
-        if(stable(e)===stable(monthCache[k]||{}))return;monthCache[k]=e;lsSet(LSM+k,{entries:e,t:Date.now()});ch=true;if(k===mkey(cur.y,cur.m))entries=e});
+        if(stable(e)===stable(monthCache[k]||{}))return;monthCache[k]=e;lsSet(LSM+k,{entries:e,t:Date.now()});lsSet(BASE+k,e);ch=true;if(k===mkey(cur.y,cur.m))entries=e});
       if(ch&&tab!=="setup")render()},stop);
     db.doc("tftg/roster").onSnapshot(s=>{if(s.metadata.fromCache||!s.exists||pendingCfg||isDirty("cfg")||mergeAsk||typing())return;
       const was=stable(cfg);setCfg(s.data());if(stable(cfg)!==was){lsSet(LSC,cfg);render()}},stop);
@@ -1106,16 +1135,26 @@ async function watch(){
 async function api(body,keep){
   if(IN_CLAUDE)return dbApi(body);
   const r=await fetch(conn.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body),keepalive:!!keep});
-  const j=await r.json(); if(!j.ok)throw new Error(j.error||"Save failed"); return j;
+  const j=await r.json(); if(!j.ok)throw new Error(j.error||"Save failed");
+  if(j.rev!=null){const mine=/^save/.test(body.action);if(mine&&lastRev!=null&&j.rev>lastRev+1)setTimeout(refresh,50);if(mine||body.action==="loadAll")lastRev=j.rev}
+  return j;
 }
+// Cloudflare: ask every 15 seconds, while the page is in view, if another device saved something
+let lastRev=null;
+async function peek(){
+  if(!onCloudflare()||!cfgLoaded||!canSend()||document.visibilityState!=="visible"||pendingCfg||pendingMonth||mergeAsk)return;
+  try{const j=await api({action:"rev"});if(j.rev!==lastRev||loadErr)refresh()}catch(e){}
+}
+setInterval(peek,15000);
 const editN={}; // counts edits, so a save that finishes late never marks a newer edit as saved
 async function pushDirty(){
   const d=lsGet(DIRTY)||{};
   if(d.cfg){const n=editN.cfg,c=lsGet(LSC);if(c)await api({action:"saveConfig",config:c});if(editN.cfg===n)markDirty("cfg",false)}
   for(const key of Object.keys(d).filter(x=>x.startsWith("m:"))){
     const k=key.slice(2), v=lsGet(LSM+k), n=editN[k];
-    if(v)await api({action:"saveMonth",month:k,entries:v.entries||{},table:tableFor(k,v.entries||{})});
-    if(editN[k]===n)markDirty(key,false);
+    if(v){const snap=v.entries||{},j=await api({action:"saveMonth",month:k,entries:snap,base:lsGet(BASE+k)||undefined,replace:!!v.replace,table:tableFor(k,snap)});
+      if(editN[k]===n)markDirty(key,false);settle(k,snap,j.entries)}
+    else markDirty(key,false);
   }
 }
 // The first time a browser meets the shared copy: months only this browser has are sent up; if both have
@@ -1130,7 +1169,7 @@ function mergePlan(j){
 }
 async function adopt(plan,useLocal){
   if(plan.cfgUp||(useLocal&&plan.cfgClash))await api({action:"saveConfig",config:lsGet(LSC)});
-  for(const k of [...plan.up,...(useLocal?plan.clash:[])]){const e=plan.lm[k].entries;await api({action:"saveMonth",month:k,entries:e,table:tableFor(k,e)})}
+  for(const k of [...plan.up,...(useLocal?plan.clash:[])]){const e=plan.lm[k].entries;await api({action:"saveMonth",month:k,entries:e,replace:true,table:tableFor(k,e)});lsSet(BASE+k,e)}
   lsSet(DIRTY,{});lsSet(SYNCED,conn.url);
 }
 function useShared(j,k){
@@ -1138,7 +1177,7 @@ function useShared(j,k){
   lsSet(LSC,cfg);
   const ms=j.months||{}, busy=mk=>pendingMonth===mk||isDirty("m:"+mk);
   Object.keys(ms).forEach(mk=>{if(busy(mk))return;const e=(ms[mk]&&ms[mk].entries)||{};
-    monthCache[mk]=e;lsSet(LSM+mk,{entries:e,t:Date.now()});if(mk===k)entries=e});
+    monthCache[mk]=e;lsSet(LSM+mk,{entries:e,t:Date.now()});lsSet(BASE+mk,e);if(mk===k)entries=e});
   if(!ms[k]&&!busy(k)){entries={};monthCache[k]=entries}
 }
 async function loadAll(first){
@@ -1208,7 +1247,8 @@ async function flushMonth(k,keep){
   clearTimeout(monthTimer); const n=editN[k];
   const e=k===mkey(cur.y,cur.m)?entries:(monthCache[k]||((lsGet(LSM+k)||{}).entries)||{});
   const snap=clone(e), table=tableFor(k,snap);
-  try{await api({action:"saveMonth",month:k,entries:snap,table},keep);
+  try{const j=await api({action:"saveMonth",month:k,entries:snap,base:lsGet(BASE+k)||undefined,table},keep);
+    settle(k,snap,j.entries);
     if(editN[k]===n){markDirty("m:"+k,false);if(pendingMonth===k)pendingMonth=null;setStatus("Saved ✓")}}
   catch(x){if(editN[k]===n&&pendingMonth===k)pendingMonth=null;setStatus("Offline: saved here",true);retrySoon()}
 }
@@ -1234,7 +1274,7 @@ function readRosterText(t){
 }
 async function useRosterText(o){
   setCfg(o.config);lsSet(LSC,cfg);editN.cfg=(editN.cfg||0)+1;if(conn.url)markDirty("cfg",true);
-  Object.entries(o.months).forEach(([k,e])=>{monthCache[k]=e;editN[k]=(editN[k]||0)+1;lsSet(LSM+k,{entries:e,t:Date.now()});if(conn.url)markDirty("m:"+k,true)});
+  Object.entries(o.months).forEach(([k,e])=>{monthCache[k]=e;editN[k]=(editN[k]||0)+1;lsSet(LSM+k,{entries:e,replace:true,t:Date.now()});if(conn.url)markDirty("m:"+k,true)});
   if(conn.url)lsSet(SYNCED,conn.url);
   entries=monthCache[mkey(cur.y,cur.m)]||{};
   await loadAll();
