@@ -1058,7 +1058,8 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const stable=o=>JSON.stringify(o,(k,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.keys(v).sort().reduce((a,x)=>(a[x]=v[x],a),{}):v);
 const canSend=()=>!!conn.url&&lsGet(SYNCED)===conn.url;
-const localOnly=()=>conn.url?"Saved here":"This browser only";
+const localOnly=()=>conn.url?setStatus("Offline: saved here",true):setStatus("This browser only");
+let retryT=null; const retrySoon=()=>{clearTimeout(retryT);retryT=setTimeout(refresh,15000)};
 function localMonthsAll(){const out={};lsKeys().forEach(key=>{
   if(key.startsWith(LSM)){const v=lsGet(key);if(v&&v.entries&&Object.keys(v.entries).length)out[key.slice(LSM.length)]=v}});return out}
 const isDirty=key=>!!(lsGet(DIRTY)||{})[key];
@@ -1166,7 +1167,7 @@ async function loadAll(first){
     if(!cfgLoaded||!cfg)setCfg(lsGet(LSC)||DEFAULT_CFG);
     if(pendingMonth!==k){const v=lsGet(LSM+k);entries=(v&&v.entries)||{}}
     cfgLoaded=true;loadErr=/fetch|network|load failed|json/i.test(String(e.message||e.code||e))?`The ${PLACE} couldn't be reached.`:String(e.message||e.code||e);
-    setStatus("Offline: saved here",true);
+    setStatus("Offline: saved here",true);retrySoon();
   }
   render();
 }
@@ -1187,19 +1188,19 @@ function bindMerge(){
 }
 function saveCfg(){
   editN.cfg=(editN.cfg||0)+1; lsSet(LSC,cfg);
-  if(!canSend()){if(conn.url)markDirty("cfg",true);setStatus(localOnly());saveMonth(true);return}
+  if(!canSend()){if(conn.url)markDirty("cfg",true);localOnly();saveMonth(true);return}
   markDirty("cfg",true);pendingCfg=true;setStatus("Saving…");clearTimeout(cfgTimer);
   cfgTimer=setTimeout(()=>flushCfg(),600);
 }
 async function flushCfg(keep){
   clearTimeout(cfgTimer); const n=editN.cfg;
   try{await api({action:"saveConfig",config:cfg},keep);if(editN.cfg===n){markDirty("cfg",false);pendingCfg=false;setStatus("Saved ✓")}if(!keep&&!IN_CLAUDE)saveMonth(true)}
-  catch(e){if(editN.cfg===n)pendingCfg=false;setStatus("Offline: saved here",true)}
+  catch(e){if(editN.cfg===n)pendingCfg=false;setStatus("Offline: saved here",true);retrySoon()}
 }
 function saveMonth(quiet){
   const k=mkey(cur.y,cur.m);
   editN[k]=(editN[k]||0)+1; lsSet(LSM+k,{entries,t:Date.now()});monthCache[k]=entries;
-  if(!canSend()){if(conn.url)markDirty("m:"+k,true);if(!quiet)setStatus(localOnly());return}
+  if(!canSend()){if(conn.url)markDirty("m:"+k,true);if(!quiet)localOnly();return}
   markDirty("m:"+k,true);pendingMonth=k;if(!quiet)setStatus("Saving…");clearTimeout(monthTimer);
   monthTimer=setTimeout(()=>flushMonth(k),600);
 }
@@ -1209,7 +1210,7 @@ async function flushMonth(k,keep){
   const snap=clone(e), table=tableFor(k,snap);
   try{await api({action:"saveMonth",month:k,entries:snap,table},keep);
     if(editN[k]===n){markDirty("m:"+k,false);if(pendingMonth===k)pendingMonth=null;setStatus("Saved ✓")}}
-  catch(x){if(editN[k]===n&&pendingMonth===k)pendingMonth=null;setStatus("Offline: saved here",true)}
+  catch(x){if(editN[k]===n&&pendingMonth===k)pendingMonth=null;setStatus("Offline: saved here",true);retrySoon()}
 }
 // closing or leaving the page: send what is still waiting
 function flushNow(){if(!canSend())return;if(pendingCfg)flushCfg(true);if(pendingMonth)flushMonth(pendingMonth,true)}
